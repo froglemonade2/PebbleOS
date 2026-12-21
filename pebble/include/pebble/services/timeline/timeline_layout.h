@@ -10,6 +10,7 @@
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/evented_timer.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/ui/kino/layer.h>
@@ -157,6 +158,9 @@ struct TimelineLayout {
 
   /** Set while being destroyed, so animation stopped handlers do not start more animations. */
   bool is_being_destroyed;
+
+  /** Timer redrawing the layout every TimelineLayoutImpl::refresh_interval_ms, if any. */
+  EventedTimerID refresh_timer;
 };
 
 /** @brief Implementation of a TimelineLayout type. */
@@ -185,7 +189,35 @@ struct TimelineLayoutImpl {
   TimelineLayoutViewDeinitializer card_view_deinitializer;
   /** Optional, overrides the primary text of the pin and peek views when it returns non-NULL. */
   TimelineLayoutPrimaryTextGetter get_primary_text;
+  /** Optional, fills the secondary text of the pin and peek views each time they are drawn. */
+  LayoutNodeTextDynamicUpdate secondary_text_update;
+  /** Optional, redraws the layout this often, in milliseconds, while it exists; 0 never does. */
+  uint32_t refresh_interval_ms;
+  /** Draw Timeline Peek in the item's own colors where the item sets them, on color displays. */
+  bool styled_peek;
 };
+
+/** @brief Colors of a layout in Timeline Peek. */
+typedef struct {
+  /** Background of the text. */
+  GColor background;
+  /** Text. */
+  GColor text;
+  /** Box behind the icon. */
+  GColor icon_box;
+} TimelinePeekColors;
+
+/**
+ * @brief Colors a layout is drawn with in Timeline Peek.
+ *
+ * The system theme and timeline colors, unless the layout opts into TimelineLayoutImpl::styled_peek
+ * and its item sets AttributeIdBgColor, AttributeIdPrimaryColor or AttributeIdSecondaryColor (for
+ * the icon box).
+ *
+ * @param layout Layout, or NULL for the system colors.
+ * @param[out] colors_out Colors.
+ */
+void timeline_layout_get_peek_colors(const TimelineLayout *layout, TimelinePeekColors *colors_out);
 
 /**
  * @brief Pick the icon of a layout from its attributes.

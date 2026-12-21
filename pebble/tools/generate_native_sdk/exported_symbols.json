@@ -1860,70 +1860,6 @@
               "stubReturn": "void"
             }
           ]
-        }, {
-          "type": "group",
-          "name": "LiveTimer",
-          "appOnly": true,
-          "addedRevision": "122",
-          "exports": [
-            {
-              "type": "define",
-              "name": "LIVE_TIMER_MAX_PER_APP",
-              "addedRevision": "122"
-            }, {
-              "type": "define",
-              "name": "LIVE_TIMER_MAX_DURATION_S",
-              "addedRevision": "122"
-            }, {
-              "type": "define",
-              "name": "LIVE_TIMER_FINISH_TEXT_SIZE",
-              "addedRevision": "122"
-            }, {
-              "type": "type",
-              "name": "LiveTimerMode",
-              "addedRevision": "122"
-            }, {
-              "type": "type",
-              "name": "LiveTimerDigits",
-              "addedRevision": "122"
-            }, {
-              "type": "type",
-              "name": "LiveTimerVibe",
-              "addedRevision": "122"
-            }, {
-              "type": "type",
-              "name": "LiveTimerText",
-              "addedRevision": "122"
-            }, {
-              "type": "type",
-              "name": "LiveTimerStyle",
-              "addedRevision": "122"
-            }, {
-              "type": "define",
-              "name": "LIVE_TIMER_STYLE_DEFAULT",
-              "addedRevision": "122"
-            }, {
-              "type": "function",
-              "name": "live_timer_start",
-              "addedRevision": "122",
-              "stubReturn": "E_INTERNAL"
-            }, {
-              "type": "function",
-              "name": "live_timer_set_style",
-              "addedRevision": "122",
-              "stubReturn": "E_INTERNAL"
-            }, {
-              "type": "function",
-              "name": "live_timer_cancel",
-              "addedRevision": "122",
-              "stubReturn": "E_INTERNAL"
-            }, {
-              "type": "function",
-              "name": "live_timer_get_seconds",
-              "addedRevision": "122",
-              "stubReturn": "E_DOES_NOT_EXIST"
-            }
-          ]
         }
       ]
     }, {
@@ -2708,6 +2644,76 @@
               "internal": true
             }
           ]
+        }
+      ]
+    }, {
+      "type": "group",
+      "name": "Foundation",
+      "exports": [
+        {
+        "type": "group",
+        "name": "LiveTimer",
+        "appOnly": true,
+        "addedRevision": "122",
+        "exports": [
+          {
+            "type": "define",
+            "name": "LIVE_TIMER_MAX_PER_APP",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_MAX_DURATION_S",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_FINISH_TEXT_SIZE",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerMode",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerDigits",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerVibe",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerText",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerStyle",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_STYLE_DEFAULT",
+            "addedRevision": "122"
+          }, {
+            "type": "function",
+            "name": "live_timer_start",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_set_style",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_cancel",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_get_seconds",
+            "addedRevision": "122",
+            "stubReturn": "E_DOES_NOT_EXIST"
+          }
+        ]
         }
       ]
     }, {

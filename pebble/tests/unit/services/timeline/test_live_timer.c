@@ -466,14 +466,20 @@ PBL_TEST(live_timer, finish_popup_snooze_restart_dismiss) {
   pbl_test_assert_eq(attribute_get_uint8(&reminder.attr_list, AttributeIdLiveTimerVibe, 0),
                      LiveTimerVibeLong);
   pbl_test_assert_eq(live_timer_get_snooze_s(&reminder), 60);
+  // The snooze keeps the full length, through a restyle too
+  pbl_test_assert_eq(live_timer_get_duration_s(&reminder), 600);
+  timeline_item_free_allocated_buffer(&reminder);
+  pbl_test_assert_eq(live_timer_service_set_style(&s_app_b, 8, &style), S_SUCCESS);
+  pbl_test_assert(prv_get_reminder(&s_app_b, 8, &reminder));
+  pbl_test_assert_eq(live_timer_get_duration_s(&reminder), 600);
 
-  // Restart runs it for its full length again
+  // Restart runs it for its full length again, not the snooze length
   s_now += 60;
   pbl_test_assert_eq(
       live_timer_service_restart_from_reminder(&reminder, live_timer_get_duration_s(&reminder)),
       S_SUCCESS);
   timeline_item_free_allocated_buffer(&reminder);
-  pbl_test_assert_eq(live_timer_service_get_seconds(&s_app_b, 8), 60);
+  pbl_test_assert_eq(live_timer_service_get_seconds(&s_app_b, 8), 600);
 
   // Dismiss cancels it
   pbl_test_assert(prv_get_reminder(&s_app_b, 8, &reminder));

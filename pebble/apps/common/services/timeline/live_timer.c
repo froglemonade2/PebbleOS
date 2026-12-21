@@ -148,6 +148,8 @@ typedef struct {
   time_t end_time;
   const LiveTimerStyle *style;
   bool add_reminder;
+  //! Full length of the countdown, kept through snoozes for Restart; 0 for end - start
+  uint32_t full_duration_s;
 } TimerSpec;
 
 static uint16_t prv_pin_duration_m(const TimerSpec *spec) {
@@ -205,8 +207,9 @@ static status_t prv_write_timer(const TimerSpec *spec) {
                                   ? spec->style->finish_text
                                   : pbl_i18n_get("Timer done", &attr_list);
     attribute_list_add_cstring(&attr_list, AttributeIdBody, finish_text);
-    attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerDuration,
-                              (uint32_t)(spec->end_time - spec->start_time));
+    attribute_list_add_uint32(
+        &attr_list, AttributeIdLiveTimerDuration,
+        spec->full_duration_s ?: (uint32_t)(spec->end_time - spec->start_time));
     // Enough of the style to run the timer again from the popup
     attribute_list_add_uint8(&attr_list, AttributeIdLiveTimerVibe, spec->style->vibe);
     attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerSnooze,
@@ -253,9 +256,9 @@ static bool prv_title_is_valid(const char *title) {
   return (title && (title[0] != '\0'));
 }
 
-status_t live_timer_service_start(const Uuid *app_id, uint32_t key, const char *title,
-                                  LiveTimerMode mode, uint32_t duration_s,
-                                  const LiveTimerStyle *style) {
+static status_t prv_start(const Uuid *app_id, uint32_t key, const char *title, LiveTimerMode mode,
+                          uint32_t duration_s, const LiveTimerStyle *style,
+                          uint32_t full_duration_s) {
   const LiveTimerStyle default_style = LIVE_TIMER_STYLE_DEFAULT;
   style = style ?: &default_style;
   if (!prv_title_is_valid(title) || !live_timer_style_is_valid(style) ||
@@ -288,10 +291,30 @@ status_t live_timer_service_start(const Uuid *app_id, uint32_t key, const char *
     .end_time = now + duration_s,
     .style = style,
     .add_reminder = (mode == LiveTimerModeCountdown),
+    .full_duration_s = full_duration_s,
   };
   const status_t rv = prv_write_timer(&spec);
   PBL_LOG_DBG("Live timer %" PRIu32 " started: %" PRId32, key, rv);
   return rv;
+}
+
+status_t live_timer_service_start(const Uuid *app_id, uint32_t key, const char *title,
+                                  LiveTimerMode mode, uint32_t duration_s,
+                                  const LiveTimerStyle *style) {
+  return prv_start(app_id, key, title, mode, duration_s, style, 0);
+}
+
+//! Full length of a countdown as its reminder keeps it, which a snooze does not change
+static uint32_t prv_get_full_duration_s(const Uuid *app_id, uint32_t key) {
+  TimelineItemId reminder_id;
+  live_timer_get_reminder_id(app_id, key, &reminder_id);
+  TimelineItem reminder = {};
+  if (reminder_db_read_item(&reminder, &reminder_id) != 0) {
+    return 0;
+  }
+  const uint32_t duration_s = live_timer_get_duration_s(&reminder);
+  timeline_item_free_allocated_buffer(&reminder);
+  return duration_s;
 }
 
 static bool prv_is_running(const TimelineItem *pin, time_t now) {
@@ -336,6 +359,7 @@ status_t live_timer_service_set_style(const Uuid *app_id, uint32_t key,
     .end_time = end_time,
     .style = style,
     .add_reminder = ((mode == LiveTimerModeCountdown) && (now < end_time)),
+    .full_duration_s = prv_get_full_duration_s(app_id, key),
   };
   timeline_remove(&pin_id);
   rv = prv_write_timer(&spec);
@@ -453,7 +477,9 @@ status_t live_timer_service_restart_from_reminder(const TimelineItem *reminder,
   char title[MAX_PIN_TITLE_LENGTH + 1];
   strncpy(title, attribute_get_string(attrs, AttributeIdTitle, ""), sizeof(title) - 1);
   title[sizeof(title) - 1] = '\0';
-  return live_timer_service_start(&app_id, key, title, LiveTimerModeCountdown, duration_s, &style);
+  // A snooze keeps the full length for a later Restart
+  return prv_start(&app_id, key, title, LiveTimerModeCountdown, duration_s, &style,
+                   live_timer_get_duration_s(reminder));
 }
 
 status_t live_timer_service_cancel_from_reminder(const TimelineItem *reminder) {

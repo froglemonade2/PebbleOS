@@ -30,12 +30,16 @@
 //!   style.digits = LiveTimerDigitsLarge;
 //!   style.vibe = LiveTimerVibeDouble;
 //!   style.text_size = LiveTimerTextLarge;
+//!   strncpy(style.finish_text, "Tea is ready", sizeof(style.finish_text) - 1);
 //!   live_timer_start(TEA_TIMER_KEY, "Tea", LiveTimerModeCountdown, 4 * 60, &style);
 //!   @endcode
 //!   @{
 
 //! Maximum number of live timers an app can have at once.
 #define LIVE_TIMER_MAX_PER_APP 4
+
+//! Size of LiveTimerStyle::finish_text, with its terminating NUL.
+#define LIVE_TIMER_FINISH_TEXT_SIZE 32
 
 //! Longest countdown or stopwatch, in seconds: 24 hours.
 #define LIVE_TIMER_MAX_DURATION_S (24 * 60 * 60)
@@ -92,6 +96,9 @@ typedef struct {
   bool hide_from_peek;
   //! Size of the text in Timeline Peek and the finish popup.
   LiveTimerText text_size;
+  //! Line under the title in a countdown's finish popup, such as "Alarm" or "Time to stretch".
+  //! An empty string, as in LIVE_TIMER_STYLE_DEFAULT, shows "Timer done" in the watch's language.
+  char finish_text[LIVE_TIMER_FINISH_TEXT_SIZE];
 } LiveTimerStyle;
 
 //! System default style.
@@ -105,6 +112,7 @@ typedef struct {
     .vibe = LiveTimerVibeDefault,                   \
     .hide_from_peek = false,                        \
     .text_size = LiveTimerTextDefault,              \
+    .finish_text = "",                              \
   })
 
 //! Start a live timer, or restart the app's timer with the same key.

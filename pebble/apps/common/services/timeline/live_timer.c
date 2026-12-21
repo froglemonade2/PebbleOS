@@ -50,7 +50,8 @@ void live_timer_get_reminder_id(const Uuid *app_id, uint32_t key, TimelineItemId
 
 bool live_timer_style_is_valid(const LiveTimerStyle *style) {
   return ((style->digits <= LiveTimerDigitsLarge) && (style->vibe <= LiveTimerVibeInsistent) &&
-          (style->text_size <= LiveTimerTextLarge));
+          (style->text_size <= LiveTimerTextLarge) &&
+          memchr(style->finish_text, '\0', sizeof(style->finish_text)));
 }
 
 static void prv_add_color(AttributeList *list, AttributeId id, GColor color) {
@@ -197,8 +198,11 @@ static status_t prv_write_timer(const TimerSpec *spec) {
     if (vibe_pattern) {
       attribute_list_add_uint32_list(&attr_list, AttributeIdVibrationPattern, vibe_pattern);
     }
-    attribute_list_add_cstring(&attr_list, AttributeIdSubtitle,
-                               pbl_i18n_get("Timer done", &attr_list));
+    // The reminder card shows its body under the title
+    const char *finish_text = (spec->style->finish_text[0] != '\0')
+                                  ? spec->style->finish_text
+                                  : pbl_i18n_get("Timer done", &attr_list);
+    attribute_list_add_cstring(&attr_list, AttributeIdBody, finish_text);
     attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerDuration,
                               (uint32_t)(spec->end_time - spec->start_time));
     TimelineItemActionGroup reminder_actions = {

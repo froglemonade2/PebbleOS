@@ -3,6 +3,8 @@
 
 // Starts and restyles live timers through the same API watch apps use.
 
+#include <string.h>
+
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
@@ -50,6 +52,7 @@ static void prv_run_demo(Demo demo) {
       style.text_color = GColorWhite;
       style.vibe = LiveTimerVibeInsistent;
       style.text_size = LiveTimerTextLarge;
+      strncpy(style.finish_text, "Time's up!", sizeof(style.finish_text) - 1);
       rv = live_timer_start(QuickKey, "Quick timer", LiveTimerModeCountdown, 15, &style);
       break;
     case DemoStopwatch:

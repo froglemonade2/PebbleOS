@@ -221,6 +221,8 @@ PBL_TEST(live_timer, countdown_creates_pin_and_reminder) {
                      LiveTimerTextLarge);
   pbl_test_assert_eq(attribute_get_uint32(&reminder.attr_list, AttributeIdLiveTimerDuration, 0),
                      90);
+  pbl_test_assert_str_eq(attribute_get_string(&reminder.attr_list, AttributeIdBody, ""),
+                         "Timer done");
   timeline_item_free_allocated_buffer(&reminder);
 
   s_now += 30;
@@ -264,6 +266,10 @@ PBL_TEST(live_timer, invalid_arguments) {
                      E_INVALID_ARGUMENT);
   style = LIVE_TIMER_STYLE_DEFAULT;
   style.text_size = (LiveTimerText)5;
+  pbl_test_assert_eq(live_timer_service_start(&s_app_a, 1, "T", LiveTimerModeCountdown, 60, &style),
+                     E_INVALID_ARGUMENT);
+  style = LIVE_TIMER_STYLE_DEFAULT;
+  memset(style.finish_text, 'x', sizeof(style.finish_text));
   pbl_test_assert_eq(live_timer_service_start(&s_app_a, 1, "T", LiveTimerModeCountdown, 60, &style),
                      E_INVALID_ARGUMENT);
   TimelineItem pin = {};
@@ -381,4 +387,24 @@ PBL_TEST(live_timer, syscalls_use_current_app) {
   pbl_test_assert_eq(sys_live_timer_set_style(9, nullptr), S_SUCCESS);
   pbl_test_assert_eq(sys_live_timer_cancel(9), S_SUCCESS);
   pbl_test_assert(!prv_get_pin(&s_app_b, 9, &pin));
+}
+
+PBL_TEST(live_timer, finish_text_shows_in_popup) {
+  LiveTimerStyle style = LIVE_TIMER_STYLE_DEFAULT;
+  strncpy(style.finish_text, "Alarm", sizeof(style.finish_text) - 1);
+  pbl_test_assert_eq(
+      live_timer_service_start(&s_app_a, 3, "Wake up", LiveTimerModeCountdown, 60, &style),
+      S_SUCCESS);
+  TimelineItem reminder = {};
+  pbl_test_assert(prv_get_reminder(&s_app_a, 3, &reminder));
+  pbl_test_assert_str_eq(attribute_get_string(&reminder.attr_list, AttributeIdBody, ""), "Alarm");
+  timeline_item_free_allocated_buffer(&reminder);
+
+  // A new style replaces the text, and an empty one brings back the default
+  style.finish_text[0] = '\0';
+  pbl_test_assert_eq(live_timer_service_set_style(&s_app_a, 3, &style), S_SUCCESS);
+  pbl_test_assert(prv_get_reminder(&s_app_a, 3, &reminder));
+  pbl_test_assert_str_eq(attribute_get_string(&reminder.attr_list, AttributeIdBody, ""),
+                         "Timer done");
+  timeline_item_free_allocated_buffer(&reminder);
 }

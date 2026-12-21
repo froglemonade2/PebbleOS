@@ -77,6 +77,8 @@ typedef enum {
   LayoutIdAlarm,
   /** Health pin; requires a title. */
   LayoutIdHealth,
+  /** Live timer pin, with a counter updated every second; requires a title and a mode. */
+  LayoutIdLiveTimer,
   /** Number of layout ids. */
   NumLayoutIds,
   /** Unit test layout with no attribute requirements, rendered as generic. */

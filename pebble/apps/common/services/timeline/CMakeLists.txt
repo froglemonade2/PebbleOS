@@ -16,6 +16,8 @@ set(sources
   item.c
   layout_layer.c
   layout_node.c
+  live_timer.c
+  live_timer_layout.c
   notification_layout.c
   peek.c
   reminders.c

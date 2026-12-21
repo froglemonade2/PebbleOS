@@ -78,6 +78,8 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdAlarmKind:
     case AttributeIdImageAspectRatio:
     case AttributeIdWeatherPinKind:
+    case AttributeIdLiveTimerMode:
+    case AttributeIdLiveTimerDigits:
       return AttributeTypeUint8;
     case AttributeIdIconTiny:
     case AttributeIdIconSmall:
@@ -91,6 +93,7 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdLastUpdated:
     case AttributeIdTimestamp:
     case AttributeIdMuteExpiration:
+    case AttributeIdLiveTimerEnd:
       return AttributeTypeTime;
     case AttributeIdCannedResponses:
     case AttributeIdHeadings:

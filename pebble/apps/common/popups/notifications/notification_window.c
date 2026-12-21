@@ -51,6 +51,7 @@
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/actions_endpoint.h>
 #include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/live_timer.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>
 #include <pebble/services/timeline/timeline.h>
@@ -1011,6 +1012,50 @@ static void prv_snooze_reminder_cb(ActionMenu *action_menu, const ActionMenuItem
   }
 }
 
+// A finished live timer's popup runs the same timer again or cancels it, see live_timer.h
+
+static void prv_live_timer_snooze_cb(ActionMenu *action_menu,
+                                     const ActionMenuItem *action_menu_item, void *context) {
+  NotificationWindowData *window_data = (NotificationWindowData *)action_menu_item->action_data;
+  TimelineItem *item = prv_get_current_notification(window_data);
+  if (live_timer_service_restart_from_reminder(item, live_timer_get_snooze_s(item)) == S_SUCCESS) {
+    prv_push_snooze_dialog();
+  }
+}
+
+static void prv_live_timer_restart_cb(ActionMenu *action_menu,
+                                      const ActionMenuItem *action_menu_item, void *context) {
+  NotificationWindowData *window_data = (NotificationWindowData *)action_menu_item->action_data;
+  TimelineItem *item = prv_get_current_notification(window_data);
+  const uint32_t duration_s = live_timer_get_duration_s(item);
+  if (duration_s) {
+    live_timer_service_restart_from_reminder(item, duration_s);
+  }
+}
+
+static void prv_live_timer_dismiss_cb(ActionMenu *action_menu,
+                                      const ActionMenuItem *action_menu_item, void *context) {
+  NotificationWindowData *window_data = (NotificationWindowData *)action_menu_item->action_data;
+  TimelineItem *item = prv_get_current_notification(window_data);
+  live_timer_service_cancel_from_reminder(item);
+}
+
+//! "Snooze 10 min", or "Snooze 30 s" under a minute
+static const char *prv_live_timer_snooze_label(const TimelineItem *item, void *i18n_owner) {
+  static char s_label[32];
+  const uint32_t snooze_s = live_timer_get_snooze_s(item);
+  if ((snooze_s % PBL_SEC_PER_MIN) == 0) {
+    /// Snooze a finished timer for this many minutes
+    snprintf(s_label, sizeof(s_label), pbl_i18n_get("Snooze %u min", i18n_owner),
+             (unsigned int)(snooze_s / PBL_SEC_PER_MIN));
+  } else {
+    /// Snooze a finished timer for this many seconds
+    snprintf(s_label, sizeof(s_label), pbl_i18n_get("Snooze %u s", i18n_owner),
+             (unsigned int)snooze_s);
+  }
+  return s_label;
+}
+
 static void prv_push_muted_dialog(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Muted");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
@@ -1145,8 +1190,10 @@ static ActionMenuLevel *prv_create_action_menu_for_item(TimelineItem *item,
   // Snooze is not needed for Reminders App items
   Uuid items_originator_id;
   timeline_get_originator_id(item, &items_originator_id);
+  // A live timer has its own Snooze, Restart and Dismiss
+  const bool is_live_timer = live_timer_is_finish_reminder(item);
   const bool has_snooze_action =
-      ((item->header.type == TimelineItemTypeReminder) &&
+      (!is_live_timer && (item->header.type == TimelineItemTypeReminder) &&
        !uuid_equal(&(Uuid)UUID_REMINDERS_DATA_SOURCE, &items_originator_id) &&
        reminders_can_snooze(item));
 
@@ -1155,13 +1202,14 @@ static ActionMenuLevel *prv_create_action_menu_for_item(TimelineItem *item,
   const bool has_quiet_time_action = true; // Always true
   const bool has_ancs_mute_action = prv_has_mute_action(item);
 
-  uint8_t num_local_actions = 0;
+  const uint8_t num_live_timer_actions = is_live_timer ? 3 : 0;
+  uint8_t num_local_actions = num_live_timer_actions;
   num_local_actions += (has_snooze_action) ? 1 : 0;
   num_local_actions += (has_dismiss_all_action) ? 1 : 0;
   num_local_actions += (has_quiet_time_action) ? 1 : 0;
   num_local_actions += (has_ancs_mute_action) ? 1 : 0;
 
-  uint8_t num_item_specific_actions = num_timeline_actions;
+  uint8_t num_item_specific_actions = num_timeline_actions + num_live_timer_actions;
   num_item_specific_actions += (has_snooze_action) ? 1 : 0;
   num_item_specific_actions += (has_ancs_mute_action) ? 1 : 0;
 
@@ -1186,6 +1234,16 @@ static ActionMenuLevel *prv_create_action_menu_for_item(TimelineItem *item,
   if (has_snooze_action) {
     action_menu_level_add_action(root_level, pbl_i18n_get("Snooze", root_level),
                                  prv_snooze_reminder_cb, window_data);
+  }
+  if (is_live_timer) {
+    action_menu_level_add_action(root_level, prv_live_timer_snooze_label(item, root_level),
+                                 prv_live_timer_snooze_cb, window_data);
+    /// Run a finished timer again for its full length
+    action_menu_level_add_action(root_level, pbl_i18n_get("Restart", root_level),
+                                 prv_live_timer_restart_cb, window_data);
+    /// Stop a finished timer
+    action_menu_level_add_action(root_level, pbl_i18n_get("Dismiss", root_level),
+                                 prv_live_timer_dismiss_cb, window_data);
   }
   for (int i = 0; i < item->action_group.num_actions; i++) {
     TimelineItemAction *action = &item->action_group.actions[i];

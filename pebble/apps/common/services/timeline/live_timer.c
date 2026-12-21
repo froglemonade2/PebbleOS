@@ -52,6 +52,7 @@ void live_timer_get_reminder_id(const Uuid *app_id, uint32_t key, TimelineItemId
 bool live_timer_style_is_valid(const LiveTimerStyle *style) {
   return ((style->digits <= LiveTimerDigitsLarge) && (style->vibe <= LiveTimerVibeInsistent) &&
           (style->text_size <= LiveTimerTextLarge) &&
+          (style->snooze_s <= LIVE_TIMER_MAX_DURATION_S) &&
           memchr(style->finish_text, '\0', sizeof(style->finish_text)));
 }
 
@@ -206,6 +207,10 @@ static status_t prv_write_timer(const TimerSpec *spec) {
     attribute_list_add_cstring(&attr_list, AttributeIdBody, finish_text);
     attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerDuration,
                               (uint32_t)(spec->end_time - spec->start_time));
+    // Enough of the style to run the timer again from the popup
+    attribute_list_add_uint8(&attr_list, AttributeIdLiveTimerVibe, spec->style->vibe);
+    attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerSnooze,
+                              spec->style->snooze_s ?: LIVE_TIMER_DEFAULT_SNOOZE_S);
     TimelineItemActionGroup reminder_actions = {
       .num_actions = 1,
       .actions = (TimelineItemAction[]){
@@ -367,6 +372,98 @@ int32_t live_timer_service_get_seconds(const Uuid *app_id, uint32_t key) {
   }
   timeline_item_free_allocated_buffer(&pin);
   return rv;
+}
+
+////////////////////////////
+// Finish popup
+////////////////////////////
+
+bool live_timer_is_finish_reminder(const TimelineItem *item) {
+  return (item->header.type == TimelineItemTypeReminder) &&
+         attribute_find(&item->attr_list, AttributeIdLiveTimerMode);
+}
+
+uint32_t live_timer_get_snooze_s(const TimelineItem *reminder) {
+  return attribute_get_uint32(&reminder->attr_list, AttributeIdLiveTimerSnooze,
+                              LIVE_TIMER_DEFAULT_SNOOZE_S);
+}
+
+uint32_t live_timer_get_duration_s(const TimelineItem *reminder) {
+  return attribute_get_uint32(&reminder->attr_list, AttributeIdLiveTimerDuration, 0);
+}
+
+static GColor prv_get_color(const AttributeList *list, AttributeId id) {
+  return (GColor){.argb = attribute_get_uint8(list, id, GColorClearARGB8)};
+}
+
+//! The app and key of a live timer, and whether it peeks, from its pin
+static bool prv_get_owner(const TimelineItem *reminder, Uuid *app_id_out, uint32_t *key_out,
+                          bool *persistent_out) {
+  if (!live_timer_is_finish_reminder(reminder)) {
+    return false;
+  }
+  TimelineItem pin = {};
+  if (pin_db_get(&reminder->header.parent_id, &pin) != 0) {
+    return false;
+  }
+  bool found = false;
+  if (pin.header.layout == LayoutIdLiveTimer) {
+    *app_id_out = pin.header.parent_id;
+    *persistent_out = pin.header.persistent;
+    // The key is the Open App action's launch code
+    for (int i = 0; i < pin.action_group.num_actions; i++) {
+      const TimelineItemAction *action = &pin.action_group.actions[i];
+      if (action->type == TimelineItemActionTypeOpenWatchApp) {
+        *key_out = attribute_get_uint32(&action->attr_list, AttributeIdLaunchCode, 0);
+        found = true;
+        break;
+      }
+    }
+  }
+  timeline_item_free_allocated_buffer(&pin);
+  return found;
+}
+
+status_t live_timer_service_restart_from_reminder(const TimelineItem *reminder,
+                                                  uint32_t duration_s) {
+  Uuid app_id;
+  uint32_t key;
+  bool persistent;
+  if (!prv_get_owner(reminder, &app_id, &key, &persistent)) {
+    return E_DOES_NOT_EXIST;
+  }
+  const AttributeList *attrs = &reminder->attr_list;
+  LiveTimerStyle style = LIVE_TIMER_STYLE_DEFAULT;
+  style.background_color = prv_get_color(attrs, AttributeIdBgColor);
+  style.text_color = prv_get_color(attrs, AttributeIdPrimaryColor);
+  style.accent_color = prv_get_color(attrs, AttributeIdSecondaryColor);
+  const uint32_t icon = attribute_get_uint32(attrs, AttributeIdIconPin, 0);
+  style.icon = (icon == TIMELINE_RESOURCE_ALARM_CLOCK) ? 0 : icon;
+  style.digits = attribute_get_uint8(attrs, AttributeIdLiveTimerDigits, LiveTimerDigitsMedium);
+  style.vibe = attribute_get_uint8(attrs, AttributeIdLiveTimerVibe, LiveTimerVibeDefault);
+  style.text_size = attribute_get_uint8(attrs, AttributeIdLiveTimerText, LiveTimerTextDefault);
+  style.hide_from_peek = !persistent;
+  style.snooze_s = live_timer_get_snooze_s(reminder);
+  const char *finish_text = attribute_get_string(attrs, AttributeIdBody, "");
+  if (strcmp(finish_text, pbl_i18n_get("Timer done", &style)) != 0) {
+    strncpy(style.finish_text, finish_text, sizeof(style.finish_text) - 1);
+  }
+  pbl_i18n_free_all(&style);
+
+  char title[MAX_PIN_TITLE_LENGTH + 1];
+  strncpy(title, attribute_get_string(attrs, AttributeIdTitle, ""), sizeof(title) - 1);
+  title[sizeof(title) - 1] = '\0';
+  return live_timer_service_start(&app_id, key, title, LiveTimerModeCountdown, duration_s, &style);
+}
+
+status_t live_timer_service_cancel_from_reminder(const TimelineItem *reminder) {
+  Uuid app_id;
+  uint32_t key;
+  bool persistent;
+  if (!prv_get_owner(reminder, &app_id, &key, &persistent)) {
+    return E_DOES_NOT_EXIST;
+  }
+  return live_timer_service_cancel(&app_id, key);
 }
 
 ////////////////////////////

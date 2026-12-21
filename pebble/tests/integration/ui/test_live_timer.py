@@ -76,38 +76,94 @@ def test_restyle_changes_peek(ui, demo):
     assert not _shows_color(after, JAEGER_GREEN)
 
 
-def test_countdown_pops_up_when_done(ui, demo):
+def _wait_for_popup(ui, demo):
     demo(QUICK)
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:
-        modals = ui.modal_stack()
-        if modals:
+        if ui.modal_stack():
             break
         time.sleep(1)
     image = ui.wait_idle()
-    _save(image, "04_finish_popup")
-    assert modals, "no popup when the countdown finished"
+    assert ui.modal_stack(), "no popup when the countdown finished"
+    return image
 
-    # Open App, after the system's Snooze, brings the app that owns the timer back up
+
+def _choose_action(ui, index, screenshot_name=None):
+    # The finish popup's actions: Snooze 30 s, Restart, Dismiss, Open App, then Quiet Time
     ui.press(Button.SELECT)
     time.sleep(1)
-    _save(ui.screenshot(), "04b_finish_popup_actions")
-    ui.press(Button.DOWN)
+    if screenshot_name:
+        _save(ui.screenshot(), screenshot_name)
+    if index:
+        ui.press(Button.DOWN, presses=index)
     ui.press(Button.SELECT)
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        if "OptionMenu" in ui.window_stack() and not ui.modal_stack():
-            break
+
+
+def _wait_for_no_popup(ui, timeout=10):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and ui.modal_stack():
         time.sleep(0.5)
+    assert not ui.modal_stack()
+
+
+SNOOZE, RESTART, DISMISS, OPEN_APP = range(4)
+
+
+def test_countdown_pops_up_when_done(ui, demo):
+    image = _wait_for_popup(ui, demo)
+    _save(image, "04_finish_popup")
+
+    # Open App brings the app that owns the timer back up
+    _choose_action(ui, OPEN_APP, "04b_finish_popup_actions")
+    _wait_for_no_popup(ui)
     # The demo app shows its option menu
     assert "OptionMenu" in ui.window_stack()
-    assert not ui.modal_stack()
 
     # The finished timer has left Timeline Peek, though its pin lasts the rest of the minute
     ui.go_home()
     time.sleep(1.5)
     image = ui.screenshot()
     _save(image, "04c_watchface_after_finish")
+    assert not _shows_color(image, RED)
+
+
+def test_finish_popup_snooze_runs_timer_again(ui, demo):
+    _wait_for_popup(ui, demo)
+    _choose_action(ui, SNOOZE)
+    _wait_for_no_popup(ui)
+    ui.go_home()
+    time.sleep(1.5)
+    image = ui.screenshot()
+    _save(image, "04d_watchface_after_snooze")
+    # The same timer counts down again, so it peeks in its own color
+    assert _shows_color(image, RED)
+    # And pops up again once the snooze is over
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline and not ui.modal_stack():
+        time.sleep(1)
+    assert ui.modal_stack(), "no popup after the snooze"
+
+
+def test_finish_popup_restart_and_dismiss(ui, demo):
+    _wait_for_popup(ui, demo)
+    _choose_action(ui, RESTART)
+    _wait_for_no_popup(ui)
+    ui.go_home()
+    time.sleep(1.5)
+    assert _shows_color(ui.screenshot(), RED)
+
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline and not ui.modal_stack():
+        time.sleep(1)
+    assert ui.modal_stack(), "no popup after the restart"
+    # Let the popup finish its entrance before opening its actions
+    time.sleep(2)
+    _choose_action(ui, DISMISS, "04f_second_popup_actions")
+    _wait_for_no_popup(ui)
+    ui.go_home()
+    time.sleep(1.5)
+    image = ui.screenshot()
+    _save(image, "04e_watchface_after_dismiss")
     assert not _shows_color(image, RED)
 
 

@@ -202,6 +202,10 @@ typedef enum {
   AttributeIdLiveTimerText = 57,
   /** (uint32) Length in seconds of a countdown live timer, shown by its finish popup. */
   AttributeIdLiveTimerDuration = 58,
+  /** (uint8) LiveTimerVibe of a countdown live timer, kept to restart it with the same style. */
+  AttributeIdLiveTimerVibe = 59,
+  /** (uint32) Snooze length in seconds of a countdown live timer's finish popup. */
+  AttributeIdLiveTimerSnooze = 60,
   /** Number of attribute ids. */
   NumAttributeIds,
 } AttributeId;

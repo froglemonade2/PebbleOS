@@ -53,6 +53,7 @@ static void prv_run_demo(Demo demo) {
       style.vibe = LiveTimerVibeInsistent;
       style.text_size = LiveTimerTextLarge;
       strncpy(style.finish_text, "Time's up!", sizeof(style.finish_text) - 1);
+      style.snooze_s = 30;
       rv = live_timer_start(QuickKey, "Quick timer", LiveTimerModeCountdown, 15, &style);
       break;
     case DemoStopwatch:

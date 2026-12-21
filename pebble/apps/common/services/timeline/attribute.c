@@ -81,6 +81,7 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdLiveTimerMode:
     case AttributeIdLiveTimerDigits:
     case AttributeIdLiveTimerText:
+    case AttributeIdLiveTimerVibe:
       return AttributeTypeUint8;
     case AttributeIdIconTiny:
     case AttributeIdIconSmall:
@@ -91,6 +92,7 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdLaunchCode:
     case AttributeIdAncsId:
     case AttributeIdLiveTimerDuration:
+    case AttributeIdLiveTimerSnooze:
       return AttributeTypeUint32;
     case AttributeIdLastUpdated:
     case AttributeIdTimestamp:

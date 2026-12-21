@@ -435,3 +435,50 @@ PBL_TEST(live_timer, finished_countdown_leaves_peek) {
   pbl_test_assert(!pin.header.dismissed);
   timeline_item_free_allocated_buffer(&pin);
 }
+
+PBL_TEST(live_timer, finish_popup_snooze_restart_dismiss) {
+  LiveTimerStyle style = LIVE_TIMER_STYLE_DEFAULT;
+  style.background_color = GColorRed;
+  style.vibe = LiveTimerVibeLong;
+  style.snooze_s = 60;
+  strncpy(style.finish_text, "Alarm", sizeof(style.finish_text) - 1);
+  pbl_test_assert_eq(
+      live_timer_service_start(&s_app_b, 8, "Wake up", LiveTimerModeCountdown, 600, &style),
+      S_SUCCESS);
+  TimelineItem reminder = {};
+  pbl_test_assert(prv_get_reminder(&s_app_b, 8, &reminder));
+  pbl_test_assert(live_timer_is_finish_reminder(&reminder));
+  pbl_test_assert_eq(live_timer_get_snooze_s(&reminder), 60);
+  pbl_test_assert_eq(live_timer_get_duration_s(&reminder), 600);
+
+  // Snooze runs the same timer, under the same key and style, for the snooze length
+  s_now += 600;
+  pbl_test_assert_eq(live_timer_service_restart_from_reminder(&reminder, 60), S_SUCCESS);
+  timeline_item_free_allocated_buffer(&reminder);
+  pbl_test_assert_eq(live_timer_service_get_seconds(&s_app_b, 8), 60);
+  pbl_test_assert(prv_get_reminder(&s_app_b, 8, &reminder));
+  pbl_test_assert_eq(reminder.header.timestamp, s_now + 60);
+  pbl_test_assert_str_eq(attribute_get_string(&reminder.attr_list, AttributeIdTitle, ""),
+                         "Wake up");
+  pbl_test_assert_str_eq(attribute_get_string(&reminder.attr_list, AttributeIdBody, ""), "Alarm");
+  pbl_test_assert_eq(attribute_get_uint8(&reminder.attr_list, AttributeIdBgColor, 0),
+                     GColorRedARGB8);
+  pbl_test_assert_eq(attribute_get_uint8(&reminder.attr_list, AttributeIdLiveTimerVibe, 0),
+                     LiveTimerVibeLong);
+  pbl_test_assert_eq(live_timer_get_snooze_s(&reminder), 60);
+
+  // Restart runs it for its full length again
+  s_now += 60;
+  pbl_test_assert_eq(
+      live_timer_service_restart_from_reminder(&reminder, live_timer_get_duration_s(&reminder)),
+      S_SUCCESS);
+  timeline_item_free_allocated_buffer(&reminder);
+  pbl_test_assert_eq(live_timer_service_get_seconds(&s_app_b, 8), 60);
+
+  // Dismiss cancels it
+  pbl_test_assert(prv_get_reminder(&s_app_b, 8, &reminder));
+  pbl_test_assert_eq(live_timer_service_cancel_from_reminder(&reminder), S_SUCCESS);
+  timeline_item_free_allocated_buffer(&reminder);
+  pbl_test_assert_eq(live_timer_service_get_seconds(&s_app_b, 8), E_DOES_NOT_EXIST);
+  pbl_test_assert(!prv_get_reminder(&s_app_b, 8, &reminder));
+}

@@ -159,6 +159,52 @@ status_t live_timer_service_cancel(const Uuid *app_id, uint32_t key);
 int32_t live_timer_service_get_seconds(const Uuid *app_id, uint32_t key);
 
 /**
+ * @brief Whether an item is the finish reminder of a live timer.
+ *
+ * @param item Item.
+ * @return true for the reminder of a countdown live timer.
+ */
+bool live_timer_is_finish_reminder(const TimelineItem *item);
+
+/**
+ * @brief Snooze length of a live timer's finish reminder.
+ *
+ * @param reminder Finish reminder of a live timer.
+ * @return Seconds.
+ */
+uint32_t live_timer_get_snooze_s(const TimelineItem *reminder);
+
+/**
+ * @brief Full length of a live timer's countdown, from its finish reminder.
+ *
+ * @param reminder Finish reminder of a live timer.
+ * @return Seconds, or 0 if unknown.
+ */
+uint32_t live_timer_get_duration_s(const TimelineItem *reminder);
+
+/**
+ * @brief Run a finished live timer again for a while, from its finish reminder.
+ *
+ * The timer keeps its app, key, title and style, so its app finds it as before. Used by the
+ * finish popup's Snooze and Restart.
+ *
+ * @param reminder Finish reminder of a live timer.
+ * @param duration_s Length of the new countdown.
+ * @return S_SUCCESS, E_DOES_NOT_EXIST if the timer is gone, or an error of
+ *   live_timer_service_start().
+ */
+status_t live_timer_service_restart_from_reminder(const TimelineItem *reminder,
+                                                  uint32_t duration_s);
+
+/**
+ * @brief Cancel a finished live timer from its finish reminder, as the popup's Dismiss does.
+ *
+ * @param reminder Finish reminder of a live timer.
+ * @return S_SUCCESS or E_DOES_NOT_EXIST.
+ */
+status_t live_timer_service_cancel_from_reminder(const TimelineItem *reminder);
+
+/**
  * @brief Take a finished countdown out of Timeline Peek when its reminder pops up.
  *
  * The pin lasts whole minutes, so without this a countdown would keep peeking for up to a minute

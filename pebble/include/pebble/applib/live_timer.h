@@ -19,6 +19,11 @@
 //!   when it reaches zero, even if the app is no longer running. Each app names its timers with
 //!   keys of its choosing, so it can find them again after it is relaunched.
 //!
+//!   When a countdown finishes, its popup offers Snooze, which runs the same timer again for
+//!   LiveTimerStyle::snooze_s, Restart, which runs it again for its full length, Dismiss, which
+//!   cancels it, and Open App. A snoozed or restarted timer keeps its key, title and style, so
+//!   live_timer_get_seconds() follows it; a dismissed one returns E_DOES_NOT_EXIST.
+//!
 //!   The style of a timer sets the colors, icon, counter size, text size and finish vibration of
 //!   its pin, peek and popup. It can be changed while the timer runs.
 //!
@@ -40,6 +45,9 @@
 
 //! Size of LiveTimerStyle::finish_text, with its terminating NUL.
 #define LIVE_TIMER_FINISH_TEXT_SIZE 32
+
+//! Snooze length of a countdown's finish popup when its style leaves LiveTimerStyle::snooze_s at 0.
+#define LIVE_TIMER_DEFAULT_SNOOZE_S (5 * 60)
 
 //! Longest countdown or stopwatch, in seconds: 24 hours.
 #define LIVE_TIMER_MAX_DURATION_S (24 * 60 * 60)
@@ -99,6 +107,9 @@ typedef struct {
   //! Line under the title in a countdown's finish popup, such as "Alarm" or "Time to stretch".
   //! An empty string, as in LIVE_TIMER_STYLE_DEFAULT, shows "Timer done" in the watch's language.
   char finish_text[LIVE_TIMER_FINISH_TEXT_SIZE];
+  //! Length of the Snooze action of a countdown's finish popup, in seconds, at most
+  //! LIVE_TIMER_MAX_DURATION_S; 0 for LIVE_TIMER_DEFAULT_SNOOZE_S.
+  uint32_t snooze_s;
 } LiveTimerStyle;
 
 //! System default style.
@@ -113,6 +124,7 @@ typedef struct {
     .hide_from_peek = false,                        \
     .text_size = LiveTimerTextDefault,              \
     .finish_text = "",                              \
+    .snooze_s = 0,                                  \
   })
 
 //! Start a live timer, or restart the app's timer with the same key.

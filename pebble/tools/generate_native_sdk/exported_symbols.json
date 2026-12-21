@@ -2669,6 +2669,10 @@
             "name": "LIVE_TIMER_FINISH_TEXT_SIZE",
             "addedRevision": "122"
           }, {
+            "type": "define",
+            "name": "LIVE_TIMER_DEFAULT_SNOOZE_S",
+            "addedRevision": "122"
+          }, {
             "type": "type",
             "name": "LiveTimerMode",
             "addedRevision": "122"

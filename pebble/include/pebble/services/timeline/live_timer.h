@@ -158,4 +158,15 @@ status_t live_timer_service_cancel(const Uuid *app_id, uint32_t key);
  */
 int32_t live_timer_service_get_seconds(const Uuid *app_id, uint32_t key);
 
+/**
+ * @brief Take a finished countdown out of Timeline Peek when its reminder pops up.
+ *
+ * The pin lasts whole minutes, so without this a countdown would keep peeking for up to a minute
+ * after it reaches zero. The pin stays in the timeline, dismissed. Does nothing for reminders of
+ * other items.
+ *
+ * @param reminder_id Id of the reminder that is being shown.
+ */
+void live_timer_service_handle_reminder_triggered(const TimelineItemId *reminder_id);
+
 /** @} */

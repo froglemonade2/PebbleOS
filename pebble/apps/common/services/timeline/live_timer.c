@@ -17,6 +17,7 @@
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/live_timer.h>
 #include <pebble/services/timeline/reminders.h>
 #include <pebble/services/timeline/timeline.h>
@@ -393,4 +394,26 @@ PBL_SYSCALL(status_t, sys_live_timer_cancel, (VAL, uint32_t, key)) {
 
 PBL_SYSCALL(int32_t, sys_live_timer_get_seconds, (VAL, uint32_t, key)) {
   return live_timer_service_get_seconds(prv_current_app_id(), key);
+}
+
+void live_timer_service_handle_reminder_triggered(const TimelineItemId *reminder_id) {
+  TimelineItem reminder = {};
+  if (reminder_db_read_item(&reminder, (TimelineItemId *)reminder_id) != 0) {
+    return;
+  }
+  const TimelineItemId pin_id = reminder.header.parent_id;
+  timeline_item_free_allocated_buffer(&reminder);
+
+  TimelineItem pin = {};
+  if (pin_db_get(&pin_id, &pin) != 0) {
+    return;
+  }
+  const bool is_live_timer = (pin.header.layout == LayoutIdLiveTimer);
+  const uint8_t status = pin.header.status;
+  timeline_item_free_allocated_buffer(&pin);
+  if (!is_live_timer || (status & TimelineItemStatusDismissed)) {
+    return;
+  }
+  pin_db_set_status_bits(&pin_id, status | TimelineItemStatusDismissed);
+  timeline_event_refresh();
 }

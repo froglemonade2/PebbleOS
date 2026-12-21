@@ -408,3 +408,30 @@ PBL_TEST(live_timer, finish_text_shows_in_popup) {
                          "Timer done");
   timeline_item_free_allocated_buffer(&reminder);
 }
+
+PBL_TEST(live_timer, finished_countdown_leaves_peek) {
+  pbl_test_assert_eq(
+      live_timer_service_start(&s_app_a, 4, "Eggs", LiveTimerModeCountdown, 10, nullptr),
+      S_SUCCESS);
+  TimelineItemId reminder_id;
+  live_timer_get_reminder_id(&s_app_a, 4, &reminder_id);
+
+  // The pin lasts a whole minute, but leaves Timeline Peek once the reminder pops up
+  live_timer_service_handle_reminder_triggered(&reminder_id);
+  TimelineItem pin = {};
+  pbl_test_assert(prv_get_pin(&s_app_a, 4, &pin));
+  pbl_test_assert(pin.header.dismissed);
+  pbl_test_assert(pin.header.persistent);
+  timeline_item_free_allocated_buffer(&pin);
+
+  // Reminders of anything else leave pins alone
+  pbl_test_assert_eq(
+      live_timer_service_start(&s_app_a, 5, "Rice", LiveTimerModeCountdown, 600, nullptr),
+      S_SUCCESS);
+  TimelineItemId pin_id;
+  live_timer_get_pin_id(&s_app_a, 5, &pin_id);
+  live_timer_service_handle_reminder_triggered(&pin_id);
+  pbl_test_assert(prv_get_pin(&s_app_a, 5, &pin));
+  pbl_test_assert(!pin.header.dismissed);
+  timeline_item_free_allocated_buffer(&pin);
+}

@@ -14,6 +14,7 @@ LIVE_TIMER_DEMO_UUID = "4c54d3a0-9f21-4b7e-8c55-2e6f1a0b7d31"
 # Colors of the demo's styles, as the 8-bit framebuffer expands them
 JAEGER_GREEN = (0, 170, 85)
 PURPLE = (170, 0, 170)
+RED = (255, 0, 0)
 
 # Rows of the demo's menu
 TEA, QUICK, STOPWATCH, RESTYLE_TEA, CANCEL_ALL = range(5)
@@ -101,6 +102,13 @@ def test_countdown_pops_up_when_done(ui, demo):
     # The demo app shows its option menu
     assert "OptionMenu" in ui.window_stack()
     assert not ui.modal_stack()
+
+    # The finished timer has left Timeline Peek, though its pin lasts the rest of the minute
+    ui.go_home()
+    time.sleep(1.5)
+    image = ui.screenshot()
+    _save(image, "04c_watchface_after_finish")
+    assert not _shows_color(image, RED)
 
 
 def test_stopwatch_card(ui, demo):

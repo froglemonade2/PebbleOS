@@ -8,6 +8,7 @@
 
 #include <pbl_test.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/timeline/live_timer.h>
 #include <pebble/services/timeline/reminders.h>
 
 // Fixture
@@ -25,6 +26,9 @@
 #include <pebble/services/time.h>
 static time_t now = 0;
 static int num_events_put = 0;
+
+void live_timer_service_handle_reminder_triggered(const TimelineItemId *reminder_id) {
+}
 
 time_t pbl_realtime(void) {
   return now;

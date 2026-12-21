@@ -87,6 +87,21 @@ def test_countdown_pops_up_when_done(ui, demo):
     _save(image, "04_finish_popup")
     assert modals, "no popup when the countdown finished"
 
+    # Open App, after the system's Snooze, brings the app that owns the timer back up
+    ui.press(Button.SELECT)
+    time.sleep(1)
+    _save(ui.screenshot(), "04b_finish_popup_actions")
+    ui.press(Button.DOWN)
+    ui.press(Button.SELECT)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if "OptionMenu" in ui.window_stack() and not ui.modal_stack():
+            break
+        time.sleep(0.5)
+    # The demo app shows its option menu
+    assert "OptionMenu" in ui.window_stack()
+    assert not ui.modal_stack()
+
 
 def test_stopwatch_card(ui, demo):
     demo(STOPWATCH)

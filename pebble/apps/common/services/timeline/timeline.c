@@ -815,8 +815,13 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
 
   switch (action->type) {
     case TimelineItemActionTypeOpenWatchApp: {
-      // find parent app
-      AppInstallId install_id = app_install_get_id_for_uuid(&item->header.parent_id);
+      // find the app that owns the item; a reminder's parent is its pin, not the app
+      Uuid app_uuid;
+      if (!timeline_get_originator_id(item, &app_uuid)) {
+        app_uuid = item->header.parent_id;
+      }
+      uuid_to_string(&app_uuid, uuid_buffer);
+      AppInstallId install_id = app_install_get_id_for_uuid(&app_uuid);
       if (install_id == INSTALL_ID_INVALID) {
         // This should never happen... but we're not quite there yet
         PBL_LOG_ERR("Could not find parent app %s for pin", uuid_buffer);

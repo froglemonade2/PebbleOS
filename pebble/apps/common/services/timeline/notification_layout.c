@@ -499,8 +499,11 @@ static void prv_reminder_timestamp_update(const LayoutLayer *layout_ref,
                                           bool render) {
   const NotificationLayout *layout = (NotificationLayout *)layout_ref;
   const int max_relative_hrs = 1;
-  clock_get_until_time(buffer, config->buffer_size, prv_get_parent_timestamp(layout->info.item),
-                       max_relative_hrs);
+  // A live timer's reminder is the moment it finished, while its pin is when it started
+  const bool is_live_timer = attribute_find(layout_ref->attributes, AttributeIdLiveTimerMode);
+  const time_t timestamp = is_live_timer ? layout->info.item->header.timestamp
+                                         : prv_get_parent_timestamp(layout->info.item);
+  clock_get_until_time(buffer, config->buffer_size, timestamp, max_relative_hrs);
   const char *buffer_ptr = string_strip_leading_whitespace(buffer);
   memmove(buffer, buffer_ptr, config->buffer_size - (buffer_ptr - buffer));
 }

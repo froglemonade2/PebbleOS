@@ -14,6 +14,10 @@ if(NOT CONFIG_APP_INSTALL)
   )
 endif()
 
+if(NOT CONFIG_SERVICE_TIMELINE)
+  list(APPEND excl live_timer.c)
+endif()
+
 if(NOT CONFIG_MIC)
   list(APPEND excl voice/voice_window.c)
 endif()

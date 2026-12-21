@@ -360,6 +360,7 @@ pebble_unit_test(test_notification_window
     pebble/apps/common/services/notifications/notification_image.c
     pebble/apps/common/services/timeline/attribute.c
     pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/live_timer_layout.c
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/notification_layout.c
     pebble/apps/common/services/timeline/swap_layer.c
@@ -584,6 +585,7 @@ pebble_unit_test(test_timeline_peek
     pebble/apps/common/popups/timeline/peek.c
     pebble/apps/common/services/timeline/generic_layout.c
     pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/live_timer_layout.c
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/timeline_layout.c
     pebble/apps/common/services/timeline/timeline_resources.c

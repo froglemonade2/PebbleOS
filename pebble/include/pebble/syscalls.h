@@ -19,6 +19,7 @@
 #include <pebble/applib/app_worker.h>
 #include <pebble/applib/data_logging.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/live_timer.h>
 #include <pebble/applib/quiet_time.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
@@ -552,3 +553,41 @@ bool sys_hrm_manager_is_hrm_present(void);
  */
 void sys_timeline_resources_get_id(const TimelineResourceInfo *timeline_res,
                                    TimelineResourceSize size, AppResourceInfo *res_info_out);
+
+/**
+ * @brief Syscall version of live_timer_service_start() for the running app.
+ *
+ * @param key Key the app gave the timer.
+ * @param title Title of the timer.
+ * @param mode Mode of the timer.
+ * @param duration_s Length of a countdown, in seconds.
+ * @param style Style of the timer, or NULL for the default.
+ * @return A status_t, see live_timer_start().
+ */
+status_t sys_live_timer_start(uint32_t key, const char *title, LiveTimerMode mode,
+                              uint32_t duration_s, const LiveTimerStyle *style);
+
+/**
+ * @brief Syscall version of live_timer_service_set_style() for the running app.
+ *
+ * @param key Key the app gave the timer.
+ * @param style New style, or NULL for the default.
+ * @return A status_t, see live_timer_set_style().
+ */
+status_t sys_live_timer_set_style(uint32_t key, const LiveTimerStyle *style);
+
+/**
+ * @brief Syscall version of live_timer_service_cancel() for the running app.
+ *
+ * @param key Key the app gave the timer.
+ * @return S_SUCCESS, or E_DOES_NOT_EXIST.
+ */
+status_t sys_live_timer_cancel(uint32_t key);
+
+/**
+ * @brief Syscall version of live_timer_service_get_seconds() for the running app.
+ *
+ * @param key Key the app gave the timer.
+ * @return Value of the counter, or E_DOES_NOT_EXIST.
+ */
+int32_t sys_live_timer_get_seconds(uint32_t key);

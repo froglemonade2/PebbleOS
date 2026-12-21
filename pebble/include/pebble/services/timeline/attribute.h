@@ -192,6 +192,20 @@ typedef enum {
   AttributeIdImageAspectRatio = 52,
   /** (uint8) WeatherPinKind of a weather pin. */
   AttributeIdWeatherPinKind = 53,
+  /** (uint8) LiveTimerMode of a live timer pin. */
+  AttributeIdLiveTimerMode = 54,
+  /** (time) Unix time at which a countdown live timer reaches zero. */
+  AttributeIdLiveTimerEnd = 55,
+  /** (uint8) LiveTimerDigits, the size of the counter in the card of a live timer pin. */
+  AttributeIdLiveTimerDigits = 56,
+  /** (uint8) LiveTimerText, the text size in the peek and finish popup of a live timer. */
+  AttributeIdLiveTimerText = 57,
+  /** (uint32) Length in seconds of a countdown live timer, shown by its finish popup. */
+  AttributeIdLiveTimerDuration = 58,
+  /** (uint8) LiveTimerVibe of a countdown live timer, kept to restart it with the same style. */
+  AttributeIdLiveTimerVibe = 59,
+  /** (uint32) Snooze length in seconds of a countdown live timer's finish popup. */
+  AttributeIdLiveTimerSnooze = 60,
   /** Number of attribute ids. */
   NumAttributeIds,
 } AttributeId;

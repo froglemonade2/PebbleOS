@@ -9,6 +9,16 @@ pebble_unit_test(test_reminders
     pebble/apps/common/services/timeline/reminders.c
 )
 
+pebble_unit_test(test_live_timer
+  MODULES settings timeline_item time rand
+  SOURCES
+    pebble/apps/common/services/blob_db/pin_db.c
+    pebble/apps/common/services/blob_db/timeline_item_storage.c
+    pebble/apps/common/services/blob_db/reminder_db.c
+    pebble/apps/common/services/timeline/reminders.c
+    pebble/apps/common/services/timeline/live_timer.c
+)
+
 pebble_unit_test(test_calendar
   MODULES timeline_item time
   SOURCES
@@ -109,6 +119,7 @@ pebble_unit_test(test_timeline_layouts
     pebble/apps/common/services/timeline/calendar_layout_resources.c
     pebble/apps/common/services/timeline/generic_layout.c
     pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/live_timer_layout.c
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/sports_layout.c
     pebble/apps/common/services/timeline/timeline_layout.c

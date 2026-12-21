@@ -78,6 +78,10 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdAlarmKind:
     case AttributeIdImageAspectRatio:
     case AttributeIdWeatherPinKind:
+    case AttributeIdLiveTimerMode:
+    case AttributeIdLiveTimerDigits:
+    case AttributeIdLiveTimerText:
+    case AttributeIdLiveTimerVibe:
       return AttributeTypeUint8;
     case AttributeIdIconTiny:
     case AttributeIdIconSmall:
@@ -87,10 +91,13 @@ static AttributeType prv_attribute_type(AttributeId id) {
       return AttributeTypeResourceId;
     case AttributeIdLaunchCode:
     case AttributeIdAncsId:
+    case AttributeIdLiveTimerDuration:
+    case AttributeIdLiveTimerSnooze:
       return AttributeTypeUint32;
     case AttributeIdLastUpdated:
     case AttributeIdTimestamp:
     case AttributeIdMuteExpiration:
+    case AttributeIdLiveTimerEnd:
       return AttributeTypeTime;
     case AttributeIdCannedResponses:
     case AttributeIdHeadings:

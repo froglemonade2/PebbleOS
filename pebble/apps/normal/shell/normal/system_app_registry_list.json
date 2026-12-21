@@ -517,6 +517,14 @@
       ]
     },
     {
+      "id": -193,
+      "enum": "LIVE_TIMER_DEMO",
+      "md_fn": "live_timer_demo_get_app_info",
+      "ifdefs": [
+        "CONFIG_DEMO_APP_LIVE_TIMER"
+      ]
+    },
+    {
       "id": -77,
       "enum": "TEXT_FLOW",
       "md_fn": "text_flow_app_get_info",

@@ -9,10 +9,12 @@
 #include <pbl/util/units.h>
 #include <pbl/util/utf8_string.h>
 
+#include <font_resource_keys.auto.h>
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/apps/system/timeline/common.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/draw/gcontext.h>
@@ -94,6 +96,8 @@ static void prv_init_icon(TimelineLayout *layout, const GRect *icon_frame,
 static void prv_deinit_icon(TimelineLayout *timeline_layout);
 static void prv_init_colors(TimelineLayout *timeline_layout);
 static void prv_update_proc(Layer *layer, GContext *ctx);
+static void prv_start_refresh_timer(TimelineLayout *layout);
+static void prv_stop_refresh_timer(TimelineLayout *layout);
 static GTextNode *prv_create_pin_view_node(TimelineLayout *layout);
 
 static const TimelineLayoutStyle *prv_get_style(void) {
@@ -175,6 +179,7 @@ void timeline_layout_init_with_icon_id(TimelineLayout *layout, const LayoutLayer
   prv_init_icon(layout, &icon_frame, icon_size, icon_resource, layout->impl->default_icon,
                 config->app_id);
   timeline_layout_init_view(layout, layout->layout_layer.mode);
+  prv_start_refresh_timer(layout);
 }
 
 void timeline_layout_init(TimelineLayout *layout, const LayoutLayerConfig *config,
@@ -186,6 +191,7 @@ void timeline_layout_init(TimelineLayout *layout, const LayoutLayerConfig *confi
 }
 
 void timeline_layout_deinit(TimelineLayout *timeline_layout) {
+  prv_stop_refresh_timer(timeline_layout);
   if (timeline_layout->metric_icon_layers) {
     for (unsigned int i = 0; i < timeline_layout->num_metric_icon_layers; i++) {
       kino_layer_destroy(timeline_layout->metric_icon_layers[i]);
@@ -322,6 +328,27 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
   timeline_layout_render_view((TimelineLayout *)layer, ctx);
 }
 
+static void prv_refresh_timer_callback(void *data) {
+  TimelineLayout *layout = data;
+  layer_mark_dirty(&layout->layout_layer.layer);
+}
+
+static void prv_start_refresh_timer(TimelineLayout *layout) {
+  const uint32_t interval_ms = layout->impl->refresh_interval_ms;
+  if (interval_ms == 0) {
+    return;
+  }
+  layout->refresh_timer =
+      evented_timer_register(interval_ms, true /* repeating */, prv_refresh_timer_callback, layout);
+}
+
+static void prv_stop_refresh_timer(TimelineLayout *layout) {
+  if (layout->refresh_timer != EVENTED_TIMER_INVALID_ID) {
+    evented_timer_cancel(layout->refresh_timer);
+    layout->refresh_timer = EVENTED_TIMER_INVALID_ID;
+  }
+}
+
 void timeline_layout_destroy(LayoutLayer *layout) {
   timeline_layout_deinit((TimelineLayout *)layout);
   applib_free(layout);
@@ -343,6 +370,26 @@ void prv_init_colors(TimelineLayout *timeline_layout) {
                                                       default_colors->primary_color.argb);
   colors->secondary_color = (GColor)attribute_get_uint8(
       layout->attributes, AttributeIdSecondaryColor, default_colors->secondary_color.argb);
+}
+
+void timeline_layout_get_peek_colors(const TimelineLayout *layout, TimelinePeekColors *colors_out) {
+  *colors_out = (TimelinePeekColors){
+    .background = system_theme_get_bg_color(),
+    .text = system_theme_get_fg_color(),
+    .icon_box = TIMELINE_FUTURE_COLOR,
+  };
+#if PBL_COLOR
+  if (!layout || !layout->impl->styled_peek) {
+    return;
+  }
+  const AttributeList *attributes = layout->layout_layer.attributes;
+  colors_out->background =
+      (GColor)attribute_get_uint8(attributes, AttributeIdBgColor, colors_out->background.argb);
+  colors_out->text =
+      (GColor)attribute_get_uint8(attributes, AttributeIdPrimaryColor, colors_out->text.argb);
+  colors_out->icon_box =
+      (GColor)attribute_get_uint8(attributes, AttributeIdSecondaryColor, colors_out->icon_box.argb);
+#endif
 }
 
 const LayoutColors *timeline_layout_get_colors(const LayoutLayer *layout_ref) {
@@ -574,9 +621,12 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
   [[maybe_unused]] const bool is_thin = (layout->layout_layer.mode == LayoutLayerModePinnedThin);
   const TimelineLayoutStyle *style = prv_get_style();
   const bool thin_can_have_secondary = style->thin_can_have_secondary;
-  const bool has_secondary =
-      (((is_peek || is_fat || thin_can_have_secondary) && !PBL_IS_EMPTY_STRING(secondary_text)) ||
-       (is_peek && (pbl_realtime() < layout->info->timestamp)));
+  const LayoutNodeTextDynamicUpdate secondary_text_update = layout->impl->secondary_text_update;
+  const bool has_secondary = (((is_peek || is_fat || thin_can_have_secondary) &&
+                               (secondary_text_update || !PBL_IS_EMPTY_STRING(secondary_text))) ||
+                              (is_peek && (pbl_realtime() < layout->info->timestamp)));
+  const bool large_peek_text = (is_peek && has_secondary && layout->impl->has_large_peek_text &&
+                                layout->impl->has_large_peek_text(layout));
   const int peek_text_width =
       PBL_DISPLAY_WIDTH - TIMELINE_PEEK_ICON_BOX_WIDTH - (2 * TIMELINE_PEEK_MARGIN);
   const GPoint peek_text_offset = GPoint(TIMELINE_PEEK_MARGIN, PBL_IF_RECT_ELSE(-5, -6));
@@ -626,10 +676,17 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
       gpoint_add_eq(&primary_node->node.offset, peek_text_offset);
       primary_node->max_size.w = peek_text_width;
     }
+    if (large_peek_text) {
+      // A short title leaves room for the big digits below it
+      primary_node->font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+    }
     primary_node->max_size.h = num_primary_lines * fonts_get_font_height(primary_node->font);
     primary_node->overflow = overflow;
     if (!is_peek) {
       primary_node->node.margin.h = style->primary_list_margin_h;
+    } else if (large_peek_text) {
+      // The big digits sit lower in their line than text does, so keep the lines closer
+      primary_node->node.margin.h = style->primary_secondary_peek_margin_h + 2;
     } else if (has_secondary) {
       primary_node->node.margin.h = style->primary_secondary_peek_margin_h;
     }
@@ -637,9 +694,10 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
   }
 
   if (has_secondary) {
+    const bool is_dynamic = (is_peek || secondary_text_update);
     LayoutNodeTextDynamicConfig secondary_config = {
-      .text.extent.node.type = is_peek ? LayoutNodeType_TextDynamic : LayoutNodeType_Text,
-      .update = prv_peek_time_text_update,
+      .text.extent.node.type = is_dynamic ? LayoutNodeType_TextDynamic : LayoutNodeType_Text,
+      .update = secondary_text_update ?: prv_peek_time_text_update,
       .buffer_size = ATTRIBUTE_SUBTITLE_MAX_LEN,
       .text.style = LayoutContentSize_Auto,
       .text.style_font = TextStyleFont_PinSubtitle,
@@ -651,7 +709,11 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
     if (is_peek) {
       secondary_node->node.offset = peek_text_offset;
       secondary_node->max_size.w = peek_text_width;
-    } else {
+      if (large_peek_text) {
+        secondary_node->font = fonts_get_system_font(FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM);
+        secondary_node->max_size.h = fonts_get_font_height(secondary_node->font);
+      }
+    } else if (!is_dynamic) {
       secondary_node->text = secondary_text;
     }
     if (!is_peek) {
@@ -768,9 +830,15 @@ static void prv_render_view(TimelineLayout *layout, GContext *ctx, bool render, 
   [[maybe_unused]] const bool paging = PBL_IF_ROUND_ELSE((is_card || is_peek), false);
   GRect box;
   (is_card ? prv_get_card_view_bounds : prv_get_pin_view_bounds)(layout, &box);
-  graphics_context_set_text_color(ctx,
-                                  (is_card ? layout_get_colors((LayoutLayer *)layout)->primary_color
-                                           : system_theme_get_fg_color()));
+  GColor text_color = system_theme_get_fg_color();
+  if (is_card) {
+    text_color = layout_get_colors((LayoutLayer *)layout)->primary_color;
+  } else if (is_peek) {
+    TimelinePeekColors peek_colors;
+    timeline_layout_get_peek_colors(layout, &peek_colors);
+    text_color = peek_colors.text;
+  }
+  graphics_context_set_text_color(ctx, text_color);
   static const GRect page_frame_on_screen = {
     {0, STATUS_BAR_LAYER_HEIGHT},
     {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT - STATUS_BAR_LAYER_HEIGHT}

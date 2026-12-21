@@ -17,6 +17,7 @@
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/item.h>
+#include <pebble/services/timeline/live_timer.h>
 #include <pebble/services/timeline/reminders.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
@@ -69,6 +70,8 @@ static void prv_trigger_reminder_sys_work_callback(void *data) {
     return;
   }
 
+  // A finished live timer leaves Timeline Peek as its popup appears
+  live_timer_service_handle_reminder_triggered(item_id);
   prv_put_reminder_event(item_id, ReminderTriggered);
   reminders_update_timer();
 }

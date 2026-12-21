@@ -11,6 +11,7 @@
 #include <pebble/services/timeline/calendar_layout.h>
 #include <pebble/services/timeline/generic_layout.h>
 #include <pebble/services/timeline/health_layout.h>
+#include <pebble/services/timeline/live_timer_layout.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/weather_layout.h>
@@ -24,6 +25,7 @@ static const LayoutLayerConstructor s_layout_constructors[NumLayoutIds] = {
   [LayoutIdSports] = sports_layout_create,
   [LayoutIdAlarm] = alarm_layout_create,
   [LayoutIdHealth] = health_layout_create,
+  [LayoutIdLiveTimer] = live_timer_layout_create,
 };
 
 static const LayoutVerifier s_layout_verifiers[NumLayoutIds] = {
@@ -35,6 +37,7 @@ static const LayoutVerifier s_layout_verifiers[NumLayoutIds] = {
   [LayoutIdSports] = sports_layout_verify,
   [LayoutIdAlarm] = alarm_layout_verify,
   [LayoutIdHealth] = health_layout_verify,
+  [LayoutIdLiveTimer] = live_timer_layout_verify,
 };
 
 static const LayoutColors s_default_colors = {

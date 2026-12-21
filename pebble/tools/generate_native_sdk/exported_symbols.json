@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "121",
+  "revision" : "122",
   "version" : "2.0",
   "files": [
     "pebble/include/pebble/applib/status.h",
@@ -35,6 +35,7 @@
     "pebble/include/pebble/applib/i18n.h",
     "pebble/include/pebble/applib/app_timer.h",
     "pebble/include/pebble/applib/app_wakeup.h",
+    "pebble/include/pebble/applib/live_timer.h",
     "pebble/apps/common/applib/app_time32.h",
     "pebble/include/pebble/applib/app_exit_reason.h",
     "pebble/include/pebble/applib/app_launch_reason.h",
@@ -2643,6 +2644,80 @@
               "internal": true
             }
           ]
+        }
+      ]
+    }, {
+      "type": "group",
+      "name": "Foundation",
+      "exports": [
+        {
+        "type": "group",
+        "name": "LiveTimer",
+        "appOnly": true,
+        "addedRevision": "122",
+        "exports": [
+          {
+            "type": "define",
+            "name": "LIVE_TIMER_MAX_PER_APP",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_MAX_DURATION_S",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_FINISH_TEXT_SIZE",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_DEFAULT_SNOOZE_S",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerMode",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerDigits",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerVibe",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerText",
+            "addedRevision": "122"
+          }, {
+            "type": "type",
+            "name": "LiveTimerStyle",
+            "addedRevision": "122"
+          }, {
+            "type": "define",
+            "name": "LIVE_TIMER_STYLE_DEFAULT",
+            "addedRevision": "122"
+          }, {
+            "type": "function",
+            "name": "live_timer_start",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_set_style",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_cancel",
+            "addedRevision": "122",
+            "stubReturn": "E_INTERNAL"
+          }, {
+            "type": "function",
+            "name": "live_timer_get_seconds",
+            "addedRevision": "122",
+            "stubReturn": "E_DOES_NOT_EXIST"
+          }
+        ]
         }
       ]
     }, {

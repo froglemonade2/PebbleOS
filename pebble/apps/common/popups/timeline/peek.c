@@ -49,13 +49,13 @@ unsigned int timeline_peek_get_concurrent_height(unsigned int num_concurrent) {
 }
 
 static void prv_draw_background(GContext *ctx, const GRect *frame_orig, unsigned int num_concurrent,
-                                bool icon_on_right) {
+                                bool icon_on_right, const TimelinePeekColors *colors) {
   GRect frame = *frame_orig;
 #if PBL_RECT
   // Fill all the way to the bottom of the screen
   frame.size.h = PBL_DISPLAY_HEIGHT - frame.origin.y;
 #endif
-  const GColor background_color = system_theme_get_bg_color();
+  const GColor background_color = colors->background;
   graphics_context_set_fill_color(ctx, background_color);
   graphics_fill_rect(ctx, &frame);
 
@@ -64,7 +64,7 @@ static void prv_draw_background(GContext *ctx, const GRect *frame_orig, unsigned
     frame.origin.x += PBL_DISPLAY_WIDTH - TIMELINE_PEEK_ICON_BOX_WIDTH;
   }
   frame.size.w = TIMELINE_PEEK_ICON_BOX_WIDTH;
-  graphics_context_set_fill_color(ctx, TIMELINE_FUTURE_COLOR);
+  graphics_context_set_fill_color(ctx, colors->icon_box);
   graphics_fill_rect(ctx, &frame);
 
   // Draw the top border and concurrent event indicators
@@ -96,7 +96,9 @@ static void prv_draw_background(GContext *ctx, const GRect *frame_orig, unsigned
 }
 
 void timeline_peek_draw_background(GContext *ctx, const GRect *frame, unsigned int num_concurrent) {
-  prv_draw_background(ctx, frame, num_concurrent, action_bar_layer_is_on_right());
+  TimelinePeekColors colors;
+  timeline_layout_get_peek_colors(nullptr, &colors);
+  prv_draw_background(ctx, frame, num_concurrent, action_bar_layer_is_on_right(), &colors);
 }
 
 static void prv_timeline_peek_update_proc(Layer *layer, GContext *ctx) {
@@ -108,10 +110,14 @@ static void prv_timeline_peek_update_proc(Layer *layer, GContext *ctx) {
   // Match the side the cached layout was built for, not the live preference
   const bool icon_on_right =
       peek->peek_layout ? peek->peek_layout->icon_on_right : action_bar_layer_is_on_right();
+  TimelinePeekColors colors;
+  timeline_layout_get_peek_colors(peek->peek_layout ? peek->peek_layout->timeline_layout : nullptr,
+                                  &colors);
   if (peek->removing_concurrent && (num_concurrent > 0)) {
-    prv_draw_background(ctx, &TIMELINE_PEEK_FRAME_VISIBLE, num_concurrent - 1, icon_on_right);
+    prv_draw_background(ctx, &TIMELINE_PEEK_FRAME_VISIBLE, num_concurrent - 1, icon_on_right,
+                        &colors);
   }
-  prv_draw_background(ctx, &peek->layout_layer.frame, num_concurrent, icon_on_right);
+  prv_draw_background(ctx, &peek->layout_layer.frame, num_concurrent, icon_on_right, &colors);
 }
 
 static void prv_redraw([[maybe_unused]] void *data) {

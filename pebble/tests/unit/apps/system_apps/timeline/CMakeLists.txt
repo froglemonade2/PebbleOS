@@ -46,6 +46,7 @@ pebble_unit_test(test_timeline_list_view
     pebble/apps/common/services/blob_db/timeline_item_storage.c
     pebble/apps/common/services/timeline/generic_layout.c
     pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/live_timer_layout.c
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/timeline.c
     pebble/apps/common/services/timeline/timeline_layout.c
@@ -107,6 +108,7 @@ pebble_unit_test(test_timeline_no_events
     pebble/apps/common/services/blob_db/timeline_item_storage.c
     pebble/apps/common/services/timeline/generic_layout.c
     pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/live_timer_layout.c
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/timeline.c
     pebble/apps/common/services/timeline/timeline_layout.c

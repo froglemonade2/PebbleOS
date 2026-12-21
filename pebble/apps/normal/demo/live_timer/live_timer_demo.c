@@ -42,12 +42,14 @@ static void prv_run_demo(Demo demo) {
       style.text_color = GColorWhite;
       style.digits = LiveTimerDigitsLarge;
       style.vibe = LiveTimerVibeDouble;
+      style.text_size = LiveTimerTextLarge;
       rv = live_timer_start(TeaKey, "Tea", LiveTimerModeCountdown, 4 * 60, &style);
       break;
     case DemoQuick:
       style.background_color = GColorRed;
       style.text_color = GColorWhite;
       style.vibe = LiveTimerVibeInsistent;
+      style.text_size = LiveTimerTextLarge;
       rv = live_timer_start(QuickKey, "Quick timer", LiveTimerModeCountdown, 15, &style);
       break;
     case DemoStopwatch:

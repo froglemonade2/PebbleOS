@@ -16,6 +16,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/notification_image.h>
+#include <pebble/services/timeline/live_timer.h>
 #include <pebble/services/timeline/notification_jumboji_table.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -715,6 +716,22 @@ bool notification_layout_get_image_size(const LayoutLayer *layout_ref, GSize *si
 }
 #endif
 
+//! Whether a live timer's finish popup asks for big text, see LiveTimerTextLarge
+static bool prv_has_large_live_timer_text(const NotificationLayout *layout) {
+  return prv_is_reminder(layout) &&
+         (attribute_get_uint8(layout->layout.attributes, AttributeIdLiveTimerText,
+                              LiveTimerTextDefault) == LiveTimerTextLarge);
+}
+
+//! The length of a finished live timer, e.g. "4:00"
+static void prv_live_timer_duration_update(const LayoutLayer *layout,
+                                           const LayoutNodeTextDynamicConfig *config, char *buffer,
+                                           bool render) {
+  const uint32_t duration_s =
+      attribute_get_uint32(layout->attributes, AttributeIdLiveTimerDuration, 0);
+  live_timer_format_counter(duration_s, buffer, config->buffer_size);
+}
+
 static PreferredContentSize prv_content_size(void) {
   const PreferredContentSize size = alerts_preferences_get_notification_content_size();
   return (size == NotificationContentSizeSystem) ? system_theme_get_content_size() : size;
@@ -781,10 +798,13 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   const int8_t subtitle_upper_padding =
       style->subtitle_upper_padding +
       NOTIFICATION_IF_BANNER_TITLE_ELSE(is_reminder ? style->reminder_title_offset : 0, 0);
+  const bool large_live_timer_text = prv_has_large_live_timer_text(layout);
   const LayoutNodeTextAttributeConfig subtitle_config = {
     .attr_id = is_reminder ? AttributeIdTitle : layout->card_subtitle_attr,
     // The reminder title is its main content
-    .text.font_key = is_reminder ? style->banner_font_key : style->subtitle_font_key,
+    .text.font_key = large_live_timer_text ? FONT_KEY_GOTHIC_36_BOLD
+                     : is_reminder         ? style->banner_font_key
+                                           : style->subtitle_font_key,
     .text.style = text_size,
     .text.style_font = TextStyleFont_Title,
     .text.line_spacing_delta = style->subtitle_line_delta,
@@ -847,6 +867,21 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     .extent.margin.h = 2 * NOTIFICATION_IMAGE_PADDING,
   };
 #endif
+  // A live timer that asks for big text shows its length in big digits above its title
+  const LayoutNodeTextDynamicConfig live_timer_duration_config = {
+    .text.extent.node.type = LayoutNodeType_TextDynamic,
+    .update = prv_live_timer_duration_update,
+    .buffer_size = LIVE_TIMER_COUNTER_BUFFER_LENGTH,
+    .text.font_key = FONT_KEY_LECO_42_NUMBERS,
+    .text.style = text_size,
+    .text.extent.offset.y = style->header_padding,
+    .text.extent.margin.h = style->header_padding,
+  };
+  const LayoutNodeConfig *live_timer_duration_node_config =
+      (large_live_timer_text &&
+       attribute_get_uint32(layout->layout.attributes, AttributeIdLiveTimerDuration, 0))
+          ? &live_timer_duration_config.text.extent.node
+          : nullptr;
   const LayoutNodeConfig *reminder_timestamp_node_config = nullptr;
   const LayoutNodeConfig *notification_timestamp_node_config = nullptr;
   const LayoutNodeConfig *header_node_config = nullptr;
@@ -864,6 +899,7 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   }
   const LayoutNodeConfig *const vertical_config_nodes[] = {
     reminder_timestamp_node_config,
+    live_timer_duration_node_config,
     header_node_config,
     title_node_config,
     &subtitle_config.text.extent.node,

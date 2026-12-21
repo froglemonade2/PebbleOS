@@ -93,6 +93,9 @@ static inline uint32_t live_timer_get_counter_seconds(LiveTimerMode mode, time_t
   return (seconds > LIVE_TIMER_MAX_DURATION_S) ? LIVE_TIMER_MAX_DURATION_S : (uint32_t)seconds;
 }
 
+/** Buffer size that fits any counter from live_timer_format_counter(), such as "24:00:00". */
+#define LIVE_TIMER_COUNTER_BUFFER_LENGTH (12)
+
 /**
  * @brief Format a counter as "M:SS", or "H:MM:SS" from an hour on.
  *

@@ -178,6 +178,7 @@ PBL_TEST(live_timer, countdown_creates_pin_and_reminder) {
   style.background_color = GColorJaegerGreen;
   style.digits = LiveTimerDigitsLarge;
   style.vibe = LiveTimerVibeDouble;
+  style.text_size = LiveTimerTextLarge;
   pbl_test_assert_eq(
       live_timer_service_start(&s_app_a, 7, "Tea", LiveTimerModeCountdown, 90, &style), S_SUCCESS);
 
@@ -196,6 +197,8 @@ PBL_TEST(live_timer, countdown_creates_pin_and_reminder) {
                      START_TIME + 90);
   pbl_test_assert_eq(attribute_get_uint8(&pin.attr_list, AttributeIdLiveTimerDigits, 0xff),
                      LiveTimerDigitsLarge);
+  pbl_test_assert_eq(attribute_get_uint8(&pin.attr_list, AttributeIdLiveTimerText, 0xff),
+                     LiveTimerTextLarge);
   pbl_test_assert_eq(attribute_get_uint8(&pin.attr_list, AttributeIdBgColor, 0),
                      GColorJaegerGreenARGB8);
   pbl_test_assert(!attribute_find(&pin.attr_list, AttributeIdPrimaryColor));
@@ -214,6 +217,10 @@ PBL_TEST(live_timer, countdown_creates_pin_and_reminder) {
   Uint32List *vibe = attribute_get_uint32_list(&reminder.attr_list, AttributeIdVibrationPattern);
   pbl_test_assert(vibe);
   pbl_test_assert_eq(vibe->num_values, 3);
+  pbl_test_assert_eq(attribute_get_uint8(&reminder.attr_list, AttributeIdLiveTimerText, 0xff),
+                     LiveTimerTextLarge);
+  pbl_test_assert_eq(attribute_get_uint32(&reminder.attr_list, AttributeIdLiveTimerDuration, 0),
+                     90);
   timeline_item_free_allocated_buffer(&reminder);
 
   s_now += 30;
@@ -227,6 +234,8 @@ PBL_TEST(live_timer, stopwatch_has_no_reminder) {
   pbl_test_assert(prv_get_pin(&s_app_a, 1, &pin));
   pbl_test_assert_eq(pin.header.duration, LIVE_TIMER_MAX_DURATION_S / PBL_SEC_PER_MIN);
   pbl_test_assert(!attribute_find(&pin.attr_list, AttributeIdLiveTimerEnd));
+  // The default text size is left out
+  pbl_test_assert(!attribute_find(&pin.attr_list, AttributeIdLiveTimerText));
   timeline_item_free_allocated_buffer(&pin);
 
   TimelineItem reminder = {};
@@ -251,6 +260,10 @@ PBL_TEST(live_timer, invalid_arguments) {
                      E_INVALID_ARGUMENT);
   LiveTimerStyle style = LIVE_TIMER_STYLE_DEFAULT;
   style.digits = (LiveTimerDigits)7;
+  pbl_test_assert_eq(live_timer_service_start(&s_app_a, 1, "T", LiveTimerModeCountdown, 60, &style),
+                     E_INVALID_ARGUMENT);
+  style = LIVE_TIMER_STYLE_DEFAULT;
+  style.text_size = (LiveTimerText)5;
   pbl_test_assert_eq(live_timer_service_start(&s_app_a, 1, "T", LiveTimerModeCountdown, 60, &style),
                      E_INVALID_ARGUMENT);
   TimelineItem pin = {};

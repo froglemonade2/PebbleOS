@@ -1888,6 +1888,10 @@
               "addedRevision": "122"
             }, {
               "type": "type",
+              "name": "LiveTimerText",
+              "addedRevision": "122"
+            }, {
+              "type": "type",
               "name": "LiveTimerStyle",
               "addedRevision": "122"
             }, {

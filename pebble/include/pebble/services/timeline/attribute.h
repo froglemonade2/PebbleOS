@@ -198,6 +198,10 @@ typedef enum {
   AttributeIdLiveTimerEnd = 55,
   /** (uint8) LiveTimerDigits, the size of the counter in the card of a live timer pin. */
   AttributeIdLiveTimerDigits = 56,
+  /** (uint8) LiveTimerText, the text size in the peek and finish popup of a live timer. */
+  AttributeIdLiveTimerText = 57,
+  /** (uint32) Length in seconds of a countdown live timer, shown by its finish popup. */
+  AttributeIdLiveTimerDuration = 58,
   /** Number of attribute ids. */
   NumAttributeIds,
 } AttributeId;

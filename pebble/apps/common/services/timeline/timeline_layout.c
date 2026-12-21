@@ -9,6 +9,7 @@
 #include <pbl/util/units.h>
 #include <pbl/util/utf8_string.h>
 
+#include <font_resource_keys.auto.h>
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/preferred_content_size.h>
@@ -624,6 +625,8 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
   const bool has_secondary = (((is_peek || is_fat || thin_can_have_secondary) &&
                                (secondary_text_update || !PBL_IS_EMPTY_STRING(secondary_text))) ||
                               (is_peek && (pbl_realtime() < layout->info->timestamp)));
+  const bool large_peek_text = (is_peek && has_secondary && layout->impl->has_large_peek_text &&
+                                layout->impl->has_large_peek_text(layout));
   const int peek_text_width =
       PBL_DISPLAY_WIDTH - TIMELINE_PEEK_ICON_BOX_WIDTH - (2 * TIMELINE_PEEK_MARGIN);
   const GPoint peek_text_offset = GPoint(TIMELINE_PEEK_MARGIN, PBL_IF_RECT_ELSE(-5, -6));
@@ -673,10 +676,17 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
       gpoint_add_eq(&primary_node->node.offset, peek_text_offset);
       primary_node->max_size.w = peek_text_width;
     }
+    if (large_peek_text) {
+      // A short title leaves room for the big digits below it
+      primary_node->font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+    }
     primary_node->max_size.h = num_primary_lines * fonts_get_font_height(primary_node->font);
     primary_node->overflow = overflow;
     if (!is_peek) {
       primary_node->node.margin.h = style->primary_list_margin_h;
+    } else if (large_peek_text) {
+      // The big digits sit lower in their line than text does, so keep the lines closer
+      primary_node->node.margin.h = style->primary_secondary_peek_margin_h + 2;
     } else if (has_secondary) {
       primary_node->node.margin.h = style->primary_secondary_peek_margin_h;
     }
@@ -699,6 +709,10 @@ static GTextNode *prv_create_pin_view_node(TimelineLayout *layout) {
     if (is_peek) {
       secondary_node->node.offset = peek_text_offset;
       secondary_node->max_size.w = peek_text_width;
+      if (large_peek_text) {
+        secondary_node->font = fonts_get_system_font(FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM);
+        secondary_node->max_size.h = fonts_get_font_height(secondary_node->font);
+      }
     } else if (!is_dynamic) {
       secondary_node->text = secondary_text;
     }

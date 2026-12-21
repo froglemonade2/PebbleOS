@@ -19,8 +19,8 @@
 //!   when it reaches zero, even if the app is no longer running. Each app names its timers with
 //!   keys of its choosing, so it can find them again after it is relaunched.
 //!
-//!   The style of a timer sets the colors, icon, counter size and finish vibration of its pin,
-//!   peek and popup. It can be changed while the timer runs.
+//!   The style of a timer sets the colors, icon, counter size, text size and finish vibration of
+//!   its pin, peek and popup. It can be changed while the timer runs.
 //!
 //!   @code{.c}
 //!   #define TEA_TIMER_KEY 1
@@ -29,6 +29,7 @@
 //!   style.background_color = GColorJaegerGreen;
 //!   style.digits = LiveTimerDigitsLarge;
 //!   style.vibe = LiveTimerVibeDouble;
+//!   style.text_size = LiveTimerTextLarge;
 //!   live_timer_start(TEA_TIMER_KEY, "Tea", LiveTimerModeCountdown, 4 * 60, &style);
 //!   @endcode
 //!   @{
@@ -53,6 +54,14 @@ typedef enum {
   LiveTimerDigitsMedium = 1,
   LiveTimerDigitsLarge = 2,
 } LiveTimerDigits;
+
+//! Size of the text in Timeline Peek and the finish popup.
+typedef enum {
+  //! The system's text sizes.
+  LiveTimerTextDefault = 0,
+  //! A big counter in Timeline Peek, and a big title and timer length in the finish popup.
+  LiveTimerTextLarge = 1,
+} LiveTimerText;
 
 //! Vibration when a countdown finishes.
 typedef enum {
@@ -81,6 +90,8 @@ typedef struct {
   LiveTimerVibe vibe;
   //! true to keep the timer out of Timeline Peek on the watchface.
   bool hide_from_peek;
+  //! Size of the text in Timeline Peek and the finish popup.
+  LiveTimerText text_size;
 } LiveTimerStyle;
 
 //! System default style.
@@ -93,6 +104,7 @@ typedef struct {
     .digits = LiveTimerDigitsMedium,                \
     .vibe = LiveTimerVibeDefault,                   \
     .hide_from_peek = false,                        \
+    .text_size = LiveTimerTextDefault,              \
   })
 
 //! Start a live timer, or restart the app's timer with the same key.

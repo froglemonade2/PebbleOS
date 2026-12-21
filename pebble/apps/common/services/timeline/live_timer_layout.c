@@ -39,10 +39,24 @@ static bool prv_is_done(const LayoutLayer *layout) {
   return (prv_get_mode(layout) == LiveTimerModeCountdown) && (prv_get_seconds(layout) == 0);
 }
 
-// "4:32 left", "12:07" or "Done", for the pin and peek views
+static bool prv_has_large_text(const LayoutLayer *layout) {
+  return (attribute_get_uint8(layout->attributes, AttributeIdLiveTimerText, LiveTimerTextDefault) ==
+          LiveTimerTextLarge);
+}
+
+static bool prv_has_large_peek_text(const TimelineLayout *layout) {
+  return prv_has_large_text(&layout->layout_layer);
+}
+
+// "4:32 left", "12:07" or "Done", for the pin and peek views. A large peek shows only the digits,
+// since its font has no letters.
 static void prv_secondary_text_update(const LayoutLayer *layout,
                                       const LayoutNodeTextDynamicConfig *config, char *buffer,
                                       bool render) {
+  if ((layout->mode == LayoutLayerModePeek) && prv_has_large_text(layout)) {
+    live_timer_format_counter(prv_get_seconds(layout), buffer, config->buffer_size);
+    return;
+  }
   if (prv_is_done(layout)) {
     strncpy(buffer, pbl_i18n_get("Done", layout), config->buffer_size);
     buffer[config->buffer_size - 1] = '\0';
@@ -169,6 +183,7 @@ LayoutLayer *live_timer_layout_create(const LayoutLayerConfig *config) {
     .secondary_text_update = prv_secondary_text_update,
     .refresh_interval_ms = PBL_MSEC_PER_SEC,
     .styled_peek = true,
+    .has_large_peek_text = prv_has_large_peek_text,
   };
 
   timeline_layout_init((TimelineLayout *)layout, config, &s_timeline_layout_impl);

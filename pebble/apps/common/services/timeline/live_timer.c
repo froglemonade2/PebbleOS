@@ -49,7 +49,8 @@ void live_timer_get_reminder_id(const Uuid *app_id, uint32_t key, TimelineItemId
 }
 
 bool live_timer_style_is_valid(const LiveTimerStyle *style) {
-  return ((style->digits <= LiveTimerDigitsLarge) && (style->vibe <= LiveTimerVibeInsistent));
+  return ((style->digits <= LiveTimerDigitsLarge) && (style->vibe <= LiveTimerVibeInsistent) &&
+          (style->text_size <= LiveTimerTextLarge));
 }
 
 static void prv_add_color(AttributeList *list, AttributeId id, GColor color) {
@@ -66,6 +67,9 @@ void live_timer_add_attributes(AttributeList *list, const char *title, LiveTimer
     attribute_list_add_time(list, AttributeIdLiveTimerEnd, end_time);
   }
   attribute_list_add_uint8(list, AttributeIdLiveTimerDigits, style->digits);
+  if (style->text_size != LiveTimerTextDefault) {
+    attribute_list_add_uint8(list, AttributeIdLiveTimerText, style->text_size);
+  }
   prv_add_color(list, AttributeIdBgColor, style->background_color);
   prv_add_color(list, AttributeIdPrimaryColor, style->text_color);
   prv_add_color(list, AttributeIdSecondaryColor, style->accent_color);
@@ -195,6 +199,8 @@ static status_t prv_write_timer(const TimerSpec *spec) {
     }
     attribute_list_add_cstring(&attr_list, AttributeIdSubtitle,
                                pbl_i18n_get("Timer done", &attr_list));
+    attribute_list_add_uint32(&attr_list, AttributeIdLiveTimerDuration,
+                              (uint32_t)(spec->end_time - spec->start_time));
     TimelineItemActionGroup reminder_actions = {
       .num_actions = 1,
       .actions = (TimelineItemAction[]){

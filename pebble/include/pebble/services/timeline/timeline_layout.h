@@ -78,6 +78,8 @@ typedef void (*TimelineLayoutViewDeinitializer)(TimelineLayout *layout);
  * @param layout Layout.
  * @return Text, or NULL to use the primary attribute.
  */
+typedef bool (*TimelineLayoutPeekLargeTextGetter)(const TimelineLayout *layout);
+
 typedef const char *(*TimelineLayoutPrimaryTextGetter)(const TimelineLayout *layout);
 
 /** @brief Scroll direction of the Timeline. */
@@ -195,6 +197,11 @@ struct TimelineLayoutImpl {
   uint32_t refresh_interval_ms;
   /** Draw Timeline Peek in the item's own colors where the item sets them, on color displays. */
   bool styled_peek;
+  /**
+   * Optional, returns true to draw the peek view with a short title over a big secondary line of
+   * digits, such as a counter. The secondary text must then be digits and colons only.
+   */
+  TimelineLayoutPeekLargeTextGetter has_large_peek_text;
 };
 
 /** @brief Colors of a layout in Timeline Peek. */

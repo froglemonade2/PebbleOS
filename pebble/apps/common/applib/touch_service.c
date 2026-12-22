@@ -13,16 +13,12 @@
 #include <pebble/syscalls.h>
 
 //! @return the per-task touch service state, or NULL if the current task is
-//! not permitted to use the touch service (e.g. background workers, or
-//! watchfaces). Callers must no-op when this returns NULL.
+//! not permitted to use the touch service (background workers). Callers must
+//! no-op when this returns NULL.
 static TouchServiceState *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();
   switch (task) {
     case PebbleTask_App:
-      // Touch is reserved for watchapps; watchfaces must not consume it.
-      if (sys_app_is_watchface()) {
-        return nullptr;
-      }
       return app_state_get_touch_service_state();
     case PebbleTask_Main:
       return system_applib_get_touch_service_state();
@@ -67,6 +63,10 @@ static void prv_update_subscription(TouchServiceState *state) {
 }
 
 void touch_service_set_system_handler(TouchServiceHandler handler, void *context) {
+  // A watchface can listen to raw touches, but has no touch navigation.
+  if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
+    return;
+  }
   TouchServiceState *state = prv_get_state();
   if (!state) {
     return;
@@ -101,7 +101,7 @@ void touch_service_unsubscribe(void) {
 }
 
 bool touch_service_is_enabled(void) {
-  // A task that never receives touch (a watchface or a background worker) is
+  // A task that never receives touch (a background worker) is
   // told so, rather than seeing the system-wide state it has no part in.
   if (!prv_get_state()) {
     return false;

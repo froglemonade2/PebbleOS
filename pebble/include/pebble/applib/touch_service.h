@@ -20,7 +20,7 @@ void touch_service_unsubscribe(void);
 
 //! @return true if touch input is currently being delivered to the calling app.
 //! Returns false on platforms without a touchscreen, when touch has been
-//! disabled system-wide, and in watchfaces and background workers, which never
+//! disabled system-wide, and in background workers, which never
 //! receive touch. Apps can poll this (for example on window appear) to avoid
 //! looking broken when touch is unavailable.
 bool touch_service_is_enabled(void);

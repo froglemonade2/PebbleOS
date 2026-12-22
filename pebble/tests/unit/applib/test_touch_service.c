@@ -250,18 +250,25 @@ PBL_TEST(touch_service, is_enabled_follows_system_in_watchapp) {
   pbl_test_assert(!touch_service_is_enabled());
 }
 
-// A watchface never receives touch, so it is told touch is off even when it is
-// on system-wide.
-PBL_TEST(touch_service, is_enabled_false_in_watchface) {
+// A watchface gets raw touches, but no touch navigation.
+PBL_TEST(touch_service, watchface_gets_raw_touches_only) {
   s_is_watchface = true;
-  pbl_test_assert(!touch_service_is_enabled());
+  pbl_test_assert(touch_service_is_enabled());
 
-  // And it indeed gets nothing.
-  touch_service_subscribe(prv_raw_handler, &s_raw_marker);
+  touch_service_set_system_handler(prv_system_handler, &s_system_marker);
   pbl_test_assert_eq(s_subscribe_count, 0);
+
+  touch_service_subscribe(prv_raw_handler, &s_raw_marker);
+  pbl_test_assert_eq(s_subscribe_count, 1);
+  prv_deliver_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(s_raw_rec.calls, 1);
+  pbl_test_assert_eq(s_system_rec.calls, 0);
+
+  touch_service_unsubscribe();
+  pbl_test_assert_eq(s_unsubscribe_count, 1);
 }
 
-// A background worker never receives touch either.
+// A background worker never receives touch.
 PBL_TEST(touch_service, is_enabled_false_in_worker) {
   s_current_task = PebbleTask_Worker;
   pbl_test_assert(!touch_service_is_enabled());

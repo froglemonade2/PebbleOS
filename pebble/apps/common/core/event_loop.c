@@ -145,6 +145,9 @@ static bool s_back_goes_to_watchface = false;
 #ifdef CONFIG_TOUCH
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
+//! Whether the current contact began on a watchface with the backlight off, which keeps all of it
+//! from the watchface.
+static bool s_touch_kept_from_watchface;
 
 static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
   GSize app_size;
@@ -201,6 +204,8 @@ static void prv_touch_raw(void *data, void *context) {
   const bool is_modal_focused =
       (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
   if (touch.type == TouchEvent_Touchdown) {
+    // Before this touch gets to light the screen itself
+    s_touch_kept_from_watchface = app_manager_is_watchface_running() && !light_is_on();
     const bool armed = touch_session_is_active();
     // Light follows touch only where something consumes the touch: the
     // modal twin, a live app nav twin (system app under the nav pref, or
@@ -248,8 +253,10 @@ static void prv_touch_raw(void *data, void *context) {
   // Keep the touch from the app while the compositor animates or a modal is focused. Otherwise a
   // gesture over a focused modal reaches both the kernel (modal) twin and the app twin
   // underneath, firing two actions for one gesture; masking the app leaves the modal twin as the
-  // sole handler (mirrors the button path).
-  const bool app_masked = compositor_is_animating() || is_modal_focused;
+  // sole handler (mirrors the button path). A watchface only gets touches that begin with the
+  // backlight on, so that a sleeve or a wet screen does not reach it.
+  const bool app_masked =
+      compositor_is_animating() || is_modal_focused || s_touch_kept_from_watchface;
   // Stamp on every event so the whole gesture carries the Touchdown latch.
   touch_wake_gate_stamp(&touch, gate);
   if (!is_modal_focused && !app_manager_is_watchface_running()) {

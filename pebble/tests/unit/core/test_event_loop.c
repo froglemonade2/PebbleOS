@@ -70,6 +70,7 @@ FAKE_VALUE_FUNC(bool, touch_nav_enabled);
 FAKE_VALUE_FUNC(bool, touch_app_nav_active);
 FAKE_VALUE_FUNC(bool, touch_has_app_subscribers);
 FAKE_VALUE_FUNC(bool, touch_service_is_globally_enabled);
+FAKE_VALUE_FUNC(bool, light_is_on);
 FAKE_VOID_FUNC(light_touch_down);
 FAKE_VOID_FUNC(light_touch_moved);
 FAKE_VOID_FUNC(light_touch_up);
@@ -146,6 +147,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_app_nav_active)                              \
   FAKE(touch_has_app_subscribers)                         \
   FAKE(touch_service_is_globally_enabled)                 \
+  FAKE(light_is_on)                                       \
   FAKE(light_touch_down)                                  \
   FAKE(light_touch_moved)                                 \
   FAKE(light_touch_up)                                    \
@@ -742,6 +744,7 @@ PBL_TEST(event_loop, touch_unarmed) {
 PBL_TEST(event_loop, touch_armed_drives_light) {
   prv_run_calls(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
+  light_is_on_fake.return_val = true;
   touch_session_is_active_fake.return_val = true;
   touch_nav_enabled_fake.return_val = true;
   app_manager_is_watchface_running_fake.return_val = true;
@@ -788,6 +791,42 @@ PBL_TEST(event_loop, touch_light_needs_consumer) {
   touch_service_is_globally_enabled_fake.return_val = false;
   prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 3);
+}
+
+static void prv_light_up(void) {
+  light_is_on_fake.return_val = true;
+}
+
+// A watchface only gets touches that begin with the backlight on.
+PBL_TEST(event_loop, touch_watchface_needs_backlight) {
+  prv_run_calls(nullptr, 0);
+  app_manager_is_watchface_running_fake.return_val = true;
+  touch_session_is_active_fake.return_val = true;
+  touch_has_app_subscribers_fake.return_val = true;
+  light_touch_down_fake.custom_fake = prv_light_up;
+
+  // The touch that lights the screen is not for the watchface, up to its end.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert(light_is_on_fake.return_val);
+  pbl_test_assert(s_delivered_app_masked);
+  prv_touch(TouchEvent_PositionUpdate, 15, 25);
+  pbl_test_assert(s_delivered_app_masked);
+  prv_touch(TouchEvent_Liftoff, 15, 25);
+  pbl_test_assert(s_delivered_app_masked);
+
+  // The next one is, even if the light goes out during it.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert(!s_delivered_app_masked);
+  light_is_on_fake.return_val = false;
+  prv_touch(TouchEvent_Liftoff, 10, 20);
+  pbl_test_assert(!s_delivered_app_masked);
+}
+
+// A watchapp gets touches with the backlight off too.
+PBL_TEST(event_loop, touch_watchapp_ignores_backlight) {
+  prv_run_calls(nullptr, 0);
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert(!s_delivered_app_masked);
 }
 
 PBL_TEST(event_loop, touch_modal_masks_app) {

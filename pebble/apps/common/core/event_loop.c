@@ -139,6 +139,9 @@ bool launcher_popups_are_blocked(void) {
 // got processed between the timer firing and Main waking up to do the kill.
 static bool s_force_quit_was_cancelled = false;
 
+//! Whether the back button's last press went to the watchface, so that its release does too
+static bool s_back_goes_to_watchface = false;
+
 #ifdef CONFIG_TOUCH
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
@@ -386,12 +389,18 @@ void launcher_handle_button(void *data) {
 
   const bool is_modal_focused =
       (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
+  if (button_id == BUTTON_ID_BACK && e.down) {
+    s_back_goes_to_watchface = app_manager_watchface_handles_back();
+  }
+  // The system handles the buttons on a watchface, except for a back button it has a use for
+  const bool system_handles =
+      watchface_running && !(button_id == BUTTON_ID_BACK && s_back_goes_to_watchface);
   // A modal, the watchface or a compositor animation keeps the buttons from the app
   const bool animating = compositor_is_animating();
-  const bool app_masked = animating || is_modal_focused || watchface_running;
+  const bool app_masked = animating || is_modal_focused || system_handles;
   if (!animating && is_modal_focused) {
     modal_manager_handle_button(e.id, e.down);
-  } else if (!animating && watchface_running) {
+  } else if (!animating && system_handles) {
     watchface_handle_button(e.id, e.down);
   }
 

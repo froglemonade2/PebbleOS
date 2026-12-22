@@ -87,6 +87,9 @@ ProcessContext *app_manager_get_task_context(void);
 
 bool app_manager_is_watchface_running(void);
 
+//! Whether a watchface is running that wants the back button, by having a click handler for it.
+bool app_manager_watchface_handles_back(void);
+
 ResAppNum app_manager_get_current_resource_num(void);
 
 AppLaunchReason app_manager_get_launch_reason(void);

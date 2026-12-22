@@ -192,6 +192,10 @@ bool sys_touch_app_nav_active(void);
 //! the nav twins' system slot. Not exported to the SDK.
 void sys_touch_set_raw_subscribed(bool subscribed);
 
+//! Set whether the running watchface gets the back button, instead of the system. Not exported to
+//! the SDK.
+void sys_watchface_set_handles_back(bool handles_back);
+
 //! Tell the tick timer which units the calling task's tick timer service needs, so the tick event
 //! only comes every second while some task wants seconds, and send the task its first tick. Not
 //! exported to the SDK.

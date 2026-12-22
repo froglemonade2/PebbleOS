@@ -50,6 +50,12 @@ bool graphics_input_can_handle_back_long_click(void) {
   return !app_install_id_from_app_db(sys_process_manager_get_current_process_id());
 }
 
+void graphics_input_set_handles_back(bool handles_back) {
+  if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
+    sys_watchface_set_handles_back(handles_back);
+  }
+}
+
 // Effects answering touch gestures, never buttons, while the user has them enabled
 #define TOUCH_HAPTICS_PULL_SCALE   18
 #define TOUCH_HAPTICS_PULL_HOLD_MS 70

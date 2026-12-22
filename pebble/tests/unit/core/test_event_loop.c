@@ -37,6 +37,7 @@ FAKE_VALUE_FUNC(bool, low_power_is_active);
 FAKE_VALUE_FUNC(bool, factory_reset_ongoing);
 FAKE_VOID_FUNC(app_manager_force_quit_to_launcher);
 FAKE_VALUE_FUNC(bool, app_manager_is_watchface_running);
+FAKE_VALUE_FUNC(bool, app_manager_watchface_handles_back);
 FAKE_VALUE_FUNC(ProcessAppRunLevel, process_metadata_get_run_level, const PebbleProcessMd *);
 FAKE_VALUE_FUNC(bool, shell_prefs_can_coredump_on_request);
 FAKE_VOID_FUNC(light_button_pressed);
@@ -116,6 +117,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(factory_reset_ongoing)                             \
   FAKE(app_manager_force_quit_to_launcher)                \
   FAKE(app_manager_is_watchface_running)                  \
+  FAKE(app_manager_watchface_handles_back)                \
   FAKE(process_metadata_get_run_level)                    \
   FAKE(shell_prefs_can_coredump_on_request)               \
   FAKE(light_button_pressed)                              \
@@ -505,6 +507,40 @@ PBL_TEST(event_loop, button_on_watchface) {
   pbl_test_assert_eq(watchface_handle_button_fake.call_count, 2);
   pbl_test_assert(!watchface_handle_button_fake.arg1_val);
   pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 0);
+}
+
+// A watchface gets the back button while it handles it, and no other button.
+PBL_TEST(event_loop, back_to_watchface_that_handles_it) {
+  app_manager_is_watchface_running_fake.return_val = true;
+  app_manager_watchface_handles_back_fake.return_val = true;
+  prv_button(true, BUTTON_ID_BACK);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 0);
+  pbl_test_assert(!s_button_app_masked);
+
+  // The release follows the press, even if the watchface is done with the button by then.
+  app_manager_watchface_handles_back_fake.return_val = false;
+  prv_button(false, BUTTON_ID_BACK);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 0);
+  pbl_test_assert(!s_button_app_masked);
+
+  prv_button(true, BUTTON_ID_BACK);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 1);
+  pbl_test_assert(s_button_app_masked);
+
+  app_manager_watchface_handles_back_fake.return_val = true;
+  prv_button(true, BUTTON_ID_SELECT);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 2);
+  pbl_test_assert(s_button_app_masked);
+}
+
+// A modal in front of the watchface comes first.
+PBL_TEST(event_loop, back_to_modal_over_watchface) {
+  app_manager_is_watchface_running_fake.return_val = true;
+  app_manager_watchface_handles_back_fake.return_val = true;
+  modal_manager_get_enabled_fake.return_val = true;
+  prv_button(true, BUTTON_ID_BACK);
+  pbl_test_assert(s_button_app_masked);
+  pbl_test_assert_eq(modal_manager_handle_button_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, button_to_app) {

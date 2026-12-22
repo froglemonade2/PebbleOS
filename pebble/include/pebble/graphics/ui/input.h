@@ -27,6 +27,10 @@ bool graphics_input_touch_nav_enabled(void);
 //! Whether the calling process may handle long clicks of the back button.
 bool graphics_input_can_handle_back_long_click(void);
 
+//! Tells whether the top window of the calling process has a click handler for the back button.
+//! A watchface only gets the button while it does.
+void graphics_input_set_handles_back(bool handles_back);
+
 typedef enum GraphicsHaptic {
   //! A menu wrapped around or hit its end
   GraphicsHaptic_Thud,

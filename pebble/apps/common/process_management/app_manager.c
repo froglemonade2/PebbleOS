@@ -98,6 +98,8 @@ void *volatile g_app_load_address;
 static PBL_MSGQ_DEFINE(s_to_app_queue, sizeof(struct pbl_task_call), MAX_TO_APP_CALLS);
 static bool s_initialized;
 static ProcessContext s_app_task_context;
+//! Whether the running watchface has a click handler for the back button
+static bool s_watchface_handles_back;
 static void *s_app_stack_top;
 static ProcessAppRunLevel s_minimum_run_level;
 
@@ -313,6 +315,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   prv_dump_start_app_info(app_md);
 
   process_manager_init_context(&s_app_task_context, app_md, args);
+  s_watchface_handles_back = false;
 
   // Set up the app's memory and load the app into it.
   size_t app_segment_size = prv_get_app_segment_size(app_md);
@@ -962,6 +965,10 @@ bool app_manager_is_watchface_running(void) {
   return (md != nullptr) && (md->process_type == ProcessTypeWatchface);
 }
 
+bool app_manager_watchface_handles_back(void) {
+  return s_watchface_handles_back && app_manager_is_watchface_running();
+}
+
 ResAppNum app_manager_get_current_resource_num(void) {
   return process_metadata_get_res_bank_num(s_app_task_context.app_md);
 }
@@ -1017,6 +1024,13 @@ PBL_SYSCALL(PlatformType, sys_get_current_app_sdk_platform) {
 
 PBL_SYSCALL(bool, sys_app_is_watchface) {
   return app_manager_is_watchface_running();
+}
+
+PBL_SYSCALL(void, sys_watchface_set_handles_back, (VAL, bool, handles_back)) {
+  if (pebble_task_get_current() != PebbleTask_App) {
+    return;
+  }
+  s_watchface_handles_back = handles_back;
 }
 
 PBL_SYSCALL(ResAppNum, sys_get_current_resource_num) {

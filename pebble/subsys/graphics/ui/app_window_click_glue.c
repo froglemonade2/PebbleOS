@@ -3,6 +3,7 @@
 
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/window.h>
 
 ////////////////////////////////////////////////
@@ -29,4 +30,8 @@ void app_click_config_setup_with_window(ClickManager *click_manager, struct Wind
   if (window->click_config_provider) {
     window_call_click_config_provider(window, context);
   }
+
+  const ClickConfig *back = &click_manager->recognizers[BUTTON_ID_BACK].config;
+  graphics_input_set_handles_back(back->click.handler || back->multi_click.handler ||
+                                  back->long_click.handler);
 }

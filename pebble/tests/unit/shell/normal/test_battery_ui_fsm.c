@@ -208,6 +208,39 @@ PBL_TEST(battery_ui_fsm, transitions) {
   pbl_test_assert(!s_critical && s_modal_onscreen);
 }
 
+PBL_TEST(battery_ui_fsm, warning_to_critical) {
+  prv_change_state(prv_make_state(prv_warning_percent(BatteryUIWarningLevel_Low), false, false));
+  pbl_test_assert(s_modal_onscreen);
+
+  // The battery may run out without low power being seen first
+  prv_set_state(PowerCritical);
+  prv_change_state(prv_make_state(0, false, false));
+  pbl_test_assert(!s_modal_onscreen && s_critical);
+}
+
+PBL_TEST(battery_ui_fsm, recovers_without_charging) {
+  PreciseBatteryChargeState nop = prv_make_state(50, false, false);
+
+  prv_set_state(PowerLow);
+  prv_change_state(nop);
+  pbl_test_assert(s_low_power);
+  prv_set_state(PowerGood);
+  prv_change_state(nop);
+  pbl_test_assert(!s_low_power);
+
+  // Low power is shown again
+  prv_set_state(PowerLow);
+  prv_change_state(nop);
+  pbl_test_assert(s_low_power);
+
+  prv_set_state(PowerCritical);
+  prv_change_state(nop);
+  pbl_test_assert(s_critical);
+  prv_set_state(PowerGood);
+  prv_change_state(nop);
+  pbl_test_assert(!s_critical && !s_low_power);
+}
+
 PBL_TEST(battery_ui_fsm, warning) {
   PreciseBatteryChargeState nop = prv_make_state(50, false, false);
   PreciseBatteryChargeState first_warning =

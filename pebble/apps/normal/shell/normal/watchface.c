@@ -17,6 +17,7 @@
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
+#include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/shell/normal/watchface.h>
@@ -288,6 +289,19 @@ static void prv_watchface_launch_low_power(void) {
 }
 
 void watchface_launch_default(const CompositorTransition *animation) {
+  // The watchface must not cover the low battery screens, such as when it is relaunched after it
+  // failed to close for them
+  if (battery_monitor_critical_lockout()) {
+    app_manager_put_launch_app_event(&(AppLaunchEventConfig){
+      .id = APP_ID_BATTERY_CRITICAL,
+    });
+    return;
+  }
+  if (low_power_is_active()) {
+    prv_watchface_launch_low_power();
+    return;
+  }
+
   app_manager_put_launch_app_event(&(AppLaunchEventConfig){
     .id = watchface_get_default_install_id(),
     .common.transition = animation,

@@ -58,14 +58,24 @@
 //! launcher stack?
 static bool s_rooted_in_watchface = false;
 
-const PebbleProcessMd *system_app_state_machine_system_start(void) {
-  // start critical battery app when necessary
+//! @return The app that stands in for the watchface and the launcher while the battery is low,
+//! nullptr if it is not
+static const PebbleProcessMd *prv_get_low_battery_app(void) {
   if (battery_monitor_critical_lockout()) {
     return battery_critical_get_app_info();
   }
 
   if (low_power_is_active()) {
     return low_power_face_get_app_info();
+  }
+
+  return nullptr;
+}
+
+const PebbleProcessMd *system_app_state_machine_system_start(void) {
+  const PebbleProcessMd *low_battery_app = prv_get_low_battery_app();
+  if (low_battery_app) {
+    return low_battery_app;
   }
 
   if (launcher_panic_get_current_error() != 0) {
@@ -81,6 +91,11 @@ static bool prv_current_app_is_watchface(void) {
 }
 
 AppInstallId system_app_state_machine_get_last_registered_app(void) {
+  // Closing an app must not lead back to the watchface, which ignores the buttons in low power
+  if (low_power_is_active() && (app_manager_get_current_app_id() != APP_ID_LOW_POWER_FACE)) {
+    return APP_ID_LOW_POWER_FACE;
+  }
+
   // If we're rooted in the watchface but we're not the watchface itself, or the launcher
   // is closing, we should launch the watchface.
   if ((s_rooted_in_watchface && !prv_current_app_is_watchface()) ||
@@ -92,7 +107,7 @@ AppInstallId system_app_state_machine_get_last_registered_app(void) {
 }
 
 const PebbleProcessMd *system_app_state_machine_get_default_app(void) {
-  return launcher_menu_app_get_app_info();
+  return prv_get_low_battery_app() ?: launcher_menu_app_get_app_info();
 }
 
 void system_app_state_machine_register_app_launch(AppInstallId app_id) {

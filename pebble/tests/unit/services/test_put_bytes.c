@@ -49,6 +49,13 @@ int bootbit_set(enum bootbit bit) {
   return 0;
 }
 
+static int s_demote_count;
+static int s_demoted_slot;
+void firmware_storage_demote_firmware_slot(uint8_t slot) {
+  s_demote_count++;
+  s_demoted_slot = slot;
+}
+
 static struct put_bytes_report s_last_report;
 static uint32_t s_num_reports;
 
@@ -331,6 +338,8 @@ PBL_TEST_SETUP(put_bytes) {
   prv_process_and_reset_test_counters();
   s_last_response_cookie = 0;
   s_boot_bits_orred = 0;
+  s_demote_count = 0;
+  s_demoted_slot = -1;
   s_do_before_write = nullptr;
 
   // Common for most tests:
@@ -927,6 +936,7 @@ PBL_TEST(put_bytes, install_message_fw_and_sys_resources_boot_bits_set) {
 
   // Expect boot bit not to be set yet:
   pbl_test_assert_eq((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)), 0);
+  pbl_test_assert_eq(s_demote_count, 0);
 
   // System Resources object:
   prv_receive_init_put_commit_and_install(ObjectSysResources);
@@ -936,6 +946,8 @@ PBL_TEST(put_bytes, install_message_fw_and_sys_resources_boot_bits_set) {
   // Finally, expect the boot bit to be set:
   pbl_test_assert_eq((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)),
                      PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE));
+  pbl_test_assert_eq(s_demote_count, 1);
+  pbl_test_assert_eq(s_demoted_slot, CONFIG_FIRMWARE_SLOT);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

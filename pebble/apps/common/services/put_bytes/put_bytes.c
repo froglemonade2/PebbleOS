@@ -511,6 +511,10 @@ static void prv_finish_fw_update_if_completed(void) {
   s_ready_to_install[ObjectSysResources - 1].type = 0;
 
   (void)bootbit_set(BOOTBIT_NEW_FW_AVAILABLE);
+
+#if defined(CONFIG_BOOT_PBLBOOT) && !defined(CONFIG_FIRMWARE_AREA_RECOVERY)
+  firmware_storage_demote_firmware_slot(CONFIG_FIRMWARE_SLOT);
+#endif
 }
 
 static void prv_do_install(uint32_t token) {
